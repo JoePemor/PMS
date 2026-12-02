@@ -73,6 +73,17 @@ Project Camp Backend is a RESTful API service designed to support collaborative 
 
 - **Health Check:** API endpoint for system status monitoring
 
+#### 3.8 Attachment Management
+
+- **Attachment Upload:** Allow users to upload one or multiple files to existing tasks
+- **Attachment Records:** Store attachment metadata independently, with each attachment linked to its associated task
+- **Attachment Retrieval:** Allow authorized project members to view and access task attachments
+- **Individual Attachment Deletion:** Allow authorized users to delete specific attachments without affecting other files
+- **Task Attachment Cleanup:** Automatically remove associated attachments when a task is deleted
+- **Project Attachment Cleanup:** Remove attachments associated with all project tasks when a project is deleted
+- **File Validation:** Enforce supported file types and a maximum file size of 5 MB per file
+- **Upload Tracking:** Record the original filename, file size, MIME type, uploader, and upload timestamp for each attachment
+
 ### 4. Technical Specifications
 
 #### 4.1 API Endpoints Structure
@@ -107,7 +118,6 @@ Project Camp Backend is a RESTful API service designed to support collaborative 
 - `GET /:projectId` - List project tasks (secured, role-based)
 - `POST /:projectId` - Create task (secured, Admin/Project Admin)
 - `PATCH /:projectId/t/:taskId/status` - Update task status only (secured, Admin/Project Admin)
-- `POST /:projectId/t/:taskId/attachments` - upload additional task attachment (secured, Admin/Project Admin)
 - `GET /:projectId/t/:taskId` - Get task details (secured, role-based)
 - `PUT /:projectId/t/:taskId` - Update task (secured, Admin/Project Admin)
 - `DELETE /:projectId/t/:taskId` - Delete task (secured, Admin/Project Admin)
@@ -120,9 +130,14 @@ Project Camp Backend is a RESTful API service designed to support collaborative 
 - `DELETE /:projectId/st/:subTaskId` - Delete subtask (secured, Admin/Project Admin)
 
 
+**Task Attachment Routes** (`/api/v1/attachment/`)
+
+- `GET /:projectId/t/:taskId/attachments/:attachmentId` — Retrieve individual attachment details and its authorized file-access information (secured, role-based).
+- `DELETE /:projectId/t/:taskId/attachments/:attachmentId` — Delete an individual task attachment (secured, Admin/Project Admin).
+
+
 **Note Routes** (`/api/v1/notes/`)
 
-- `GET /:projectId` - List project notes (secured, role-based)
 - `POST /:projectId` - Create note (secured, Admin only)
 - `GET /:projectId/n/:noteId` - Get note details (secured, role-based)
 - `PUT /:projectId/n/:noteId` - Update note (secured, Admin only)

@@ -27,16 +27,6 @@ const taskSchema = new Schema(
       enum: TaskStatuses,
       default: TaskStatusEnum.TODO,
     },
-    attachment: {
-      type: [
-        {
-          url: String,
-          mimeType: String,
-          size: Number,
-        },
-      ],
-      default: [],
-    },
   },
   {
     timestamps: true,

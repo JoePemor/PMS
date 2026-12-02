@@ -8,7 +8,7 @@ import { asyncHandler } from "../utils/async-handler.js";
 import mongoose from "mongoose";
 import { TaskStatuses } from "../utils/constants.js";
 
-const getTask = asyncHandler(async (req, res) => {
+const getTaskById = asyncHandler(async (req, res) => {
   const { projectId, taskId } = req.params;
 
   if (
@@ -81,7 +81,7 @@ const getTask = asyncHandler(async (req, res) => {
               from: "users",
               localField: "createdBy",
               foreignField: "_id",
-              as: "user",
+              as: "createdBy",
               pipeline: [
                 {
                   $project: {
@@ -99,6 +99,42 @@ const getTask = asyncHandler(async (req, res) => {
             $addFields: {
               createdBy: {
                 $arrayElemAt: ["$createdBy", 0],
+              },
+            },
+          },
+        ],
+      },
+    },
+    {
+      $lookup: {
+        from: "attachments",
+        localField: "_id",
+        foreignField: "taskId",
+        as: "attachments",
+        pipeline: [
+          {
+            $lookup: {
+              from: "users",
+              localField: "uploadedBy",
+              foreignField: "_id",
+              as: "uploadedBy",
+              pipeline: [
+                {
+                  $project: {
+                    _id: 1,
+                    avatar: 1,
+                    email: 1,
+                    username: 1,
+                    phoneNumber: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $addFields: {
+              uploadedBy: {
+                $arrayElemAt: ["$uploadedBy", 0],
               },
             },
           },
@@ -150,16 +186,6 @@ const CreateTask = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Project not found", []);
   }
 
-  const files = req.files || [];
-
-  const attachment = files.map((file) => {
-    return {
-      url: `${process.env.STORAGE_URL}/image/${file.filename}`,
-      mimeType: file.mimetype,
-      size: file.size,
-    };
-  });
-
   const task = await Task.create({
     title,
     description,
@@ -169,7 +195,6 @@ const CreateTask = asyncHandler(async (req, res) => {
       ? new mongoose.Types.ObjectId(assignedTo)
       : undefined,
     assignedBy: new mongoose.Types.ObjectId(req.user?._id),
-    attachment,
   });
 
   return res
@@ -183,7 +208,7 @@ const CreateTask = asyncHandler(async (req, res) => {
     );
 });
 
-const getTaskById = asyncHandler(async (req, res) => {
+const getTasks = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
 
   if (!mongoose.isValidObjectId(projectId)) {
@@ -234,14 +259,15 @@ const updateTask = asyncHandler(async (req, res) => {
       project: new mongoose.Types.ObjectId(projectId),
     },
     {
-      title,
-      description,
-      status,
-      project: new mongoose.Types.ObjectId(projectId),
-      assignedTo: assignedTo
-        ? new mongoose.Types.ObjectId(assignedTo)
-        : undefined,
-      assignedBy: new mongoose.Types.ObjectId(req.user?._id),
+      $set: {
+        title,
+        description,
+        status,
+        project: new mongoose.Types.ObjectId(projectId),
+        assignedTo: assignedTo
+          ? new mongoose.Types.ObjectId(assignedTo)
+          : undefined,
+      },
     },
     {
       new: true,
@@ -273,24 +299,46 @@ const deleteTask = asyncHandler(async (req, res) => {
     throw new ApiError(400, "invalid project credentials", []);
   }
 
-  const task = await Task.findOneAndDelete({
-    _id: new mongoose.Types.ObjectId(taskId),
-    project: new mongoose.Types.ObjectId(projectId),
-  });
+  const session = await mongoose.startSession();
 
-  if (!task) {
-    throw new ApiError(404, "Task not found", []);
+  try {
+    await session.withTransaction(async () => {
+      const task = await Task.findOneAndDelete(
+        {
+          _id: new mongoose.Types.ObjectId(taskId),
+          project: new mongoose.Types.ObjectId(projectId),
+        },
+        { session },
+      );
+      
+      if (!task) {
+        throw new ApiError(404, "Task not found", []);
+      }
+
+      const subTasks = await SubTask.deleteMany(
+        {
+          task: new mongoose.Types.ObjectId(taskId),
+        },
+        { session },
+      );
+
+      if (!subTasks) {
+        throw new ApiError(404, "No subtasks found for the task", []);
+      }
+    });
+
+    return res
+      .status(200)
+      .json(
+        new ApiResponse(
+          200,
+          { task },
+          `task successfully deleted at ${new Date(Date.now())}`,
+        ),
+      );
+  } finally {
+    await session.endSession();
   }
-
-  return res
-    .status(200)
-    .json(
-      new ApiResponse(
-        200,
-        { task },
-        `task successfully deleted at ${new Date(Date.now())}`,
-      ),
-    );
 });
 
 const UpdateStatus = asyncHandler(async (req, res) => {
@@ -342,70 +390,11 @@ const UpdateStatus = asyncHandler(async (req, res) => {
     );
 });
 
-const addAttachment = asyncHandler(async (req, res) => {
-  const { projectId, taskId } = req.params;
-
-  if (
-    !mongoose.isValidObjectId(projectId) ||
-    !mongoose.isValidObjectId(taskId)
-  ) {
-    throw new ApiError(400, "invalid project credentials", []);
-  }
-
-  const project = await Project.findById(projectId);
-
-  if (!project) {
-    throw new ApiError(404, "Project not found", []);
-  }
-
-  const files = req.files || [];
-
-  if (!files.length) {
-    throw new ApiError(400, "No files uploaded", []);
-  }
-
-  const attachment = files.map((file) => {
-    return {
-      url: `${process.env.STORAGE_URL}/image/${file.filename}`,
-      mimeType: file.mimetype,
-      size: file.size,
-    };
-  });
-
-  const task = await Task.findOneAndUpdate(
-    {
-      _id: new mongoose.Types.ObjectId(taskId),
-      project: new mongoose.Types.ObjectId(projectId),
-    },
-    {
-      $push: { attachment: { $each: attachment } },
-    },
-    {
-      new: true,
-    },
-  );
-
-  if (!task) {
-    throw new ApiError(404, "Task not found", []);
-  }
-
-  return res
-    .status(200)
-    .json(
-      new ApiResponse(
-        200,
-        { task },
-        `attachment successfully added at ${new Date(Date.now())}`,
-      ),
-    );
-});
-
 export {
-  getTask,
-  getTaskId,
+  getTasks,
+  getTaskById,
   CreateTask,
   updateTask,
   deleteTask,
   UpdateStatus,
-  addAttachment,
 };
