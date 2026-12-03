@@ -7,6 +7,11 @@ const attachmentSchema = new Schema(
       ref: "Task",
       required: true,
     },
+    projectId: {
+      type: Schema.Types.ObjectId,
+      ref: "Project",
+      required: true,
+    },
     uploadedBy: {
       type: Schema.Types.ObjectId,
       ref: "User",

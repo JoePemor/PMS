@@ -1,11 +1,12 @@
-import { User } from "../model/user.model.js";
 import { Project } from "../model/project.models.js";
 import { Task } from "../model/task.models.js";
 import { SubTask } from "../model/subtask.models.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
+import fs from "node:fs/promises";
 import { asyncHandler } from "../utils/async-handler.js";
 import mongoose from "mongoose";
+import { Attachment } from "../model/attachment.model.js";
 import { TaskStatuses } from "../utils/constants.js";
 
 const getTaskById = asyncHandler(async (req, res) => {
@@ -310,7 +311,7 @@ const deleteTask = asyncHandler(async (req, res) => {
         },
         { session },
       );
-      
+
       if (!task) {
         throw new ApiError(404, "Task not found", []);
       }
@@ -325,17 +326,44 @@ const deleteTask = asyncHandler(async (req, res) => {
       if (!subTasks) {
         throw new ApiError(404, "No subtasks found for the task", []);
       }
-    });
 
-    return res
-      .status(200)
-      .json(
-        new ApiResponse(
-          200,
-          { task },
-          `task successfully deleted at ${new Date(Date.now())}`,
-        ),
+      const attachments = await Attachment.find({
+        taskId,
+        projectId,
+      }).session(session);
+
+      if (attachments.length) {
+        await Attachment.deleteMany(
+          {
+            taskId,
+            projectId,
+          },
+          { session },
+        );
+      }
+
+      const deleteAttachmentFiles = attachments.map((attachment) =>
+        fs.unlink(attachment.url).catch((error) => {
+          console.error(
+            `Error deleting attachment file ${attachment.url}:`,
+            error,
+          );
+          throw new ApiError(500, "Error deleting attachment file", []);
+        }),
       );
+
+      await Promise.all(deleteAttachmentFiles);
+
+      return res
+        .status(200)
+        .json(
+          new ApiResponse(
+            200,
+            { task },
+            `task successfully deleted at ${new Date(Date.now())}`,
+          ),
+        );
+    });
   } finally {
     await session.endSession();
   }

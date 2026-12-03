@@ -1,13 +1,11 @@
-import { User } from "../model/user.model.js";
 import { Project } from "../model/project.models.js";
 import { Task } from "../model/task.models.js";
 import { Attachment } from "../model/attachment.model.js";
-import { SubTask } from "../model/subtask.models.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
+import fs  from "node:fs/promises";
 import { asyncHandler } from "../utils/async-handler.js";
 import mongoose from "mongoose";
-
 
 const addAttachment = asyncHandler(async (req, res) => {
   const { projectId, taskId } = req.params;
@@ -16,7 +14,7 @@ const addAttachment = asyncHandler(async (req, res) => {
     !mongoose.isValidObjectId(projectId) ||
     !mongoose.isValidObjectId(taskId)
   ) {
-    throw new ApiError(400, "invalid project credentials", []);
+    throw new ApiError(400, "Invalid project or task ID", []);
   }
 
   const project = await Project.findById(projectId);
@@ -25,44 +23,261 @@ const addAttachment = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Project not found", []);
   }
 
+  const task = await Task.findOne({
+    _id: new mongoose.Types.ObjectId(taskId),
+    projectId: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!task) {
+    throw new ApiError(404, "Task not found in this project", []);
+  }
+
   const files = req.files || [];
 
   if (!files.length) {
     throw new ApiError(400, "No files uploaded", []);
   }
 
-  const attachment = files.map((file) => {
-    return {
-      url: `${process.env.STORAGE_URL}/image/${file.filename}`,
-      mimeType: file.mimetype,
-      size: file.size,
-    };
+  if (!process.env.STORAGE_URL) {
+    throw new ApiError(500, "Storage configuration is missing", []);
+  }
+
+  const attachmentData = files.map((file) => ({
+    taskId: new mongoose.Types.ObjectId(task._id),
+    projectId: new mongoose.Types.ObjectId(project._id),
+    uploadedBy: new mongoose.Types.ObjectId(req.user._id),
+    storageKey: file.filename,
+    originalName: file.originalname,
+    url: `${process.env.STORAGE_URL}/image/${file.filename}`,
+    mimeType: file.mimetype,
+    size: file.size,
+  }));
+
+  const attachments = await Attachment.insertMany(attachmentData);
+
+  // 8. Send response
+  return res
+    .status(201)
+    .json(
+      new ApiResponse(
+        201,
+        { attachments },
+        `${attachments.length} attachment(s) added successfully`,
+      ),
+    );
+});
+
+const getAttachmentsByTaskId = asyncHandler(async (req, res) => {
+  const { projectId, taskId } = req.params;
+
+  if (
+    !mongoose.isValidObjectId(projectId) ||
+    !mongoose.isValidObjectId(taskId)
+  ) {
+    throw new ApiError(400, "Invalid project or task ID", []);
+  }
+
+  const project = await Project.findById(projectId);
+
+  if (!project) {
+    throw new ApiError(404, "Project not found", []);
+  }
+
+  const task = await Task.findOne({
+    _id: new mongoose.Types.ObjectId(taskId),
+    projectId: new mongoose.Types.ObjectId(projectId),
   });
 
-  const task = await Task.findOneAndUpdate(
-    {
-      _id: new mongoose.Types.ObjectId(taskId),
-      project: new mongoose.Types.ObjectId(projectId),
-    },
-    {
-      $push: { attachment: { $each: attachment } },
-    },
-    {
-      new: true,
-    },
-  );
-
   if (!task) {
-    throw new ApiError(404, "Task not found", []);
+    throw new ApiError(404, "Task not found in this project", []);
   }
+
+  const attachment = await Attachment.find({
+    projectId: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!attachment) {
+    throw new ApiError(404, "Attachment not found", []);
+  }
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(200, { attachment }, "Attachment retrieved successfully"),
+    );
+});
+
+const getAttachmentsByProjectId = asyncHandler(async (req, res) => {
+  const { projectId } = req.params;
+
+  if (!mongoose.isValidObjectId(projectId)) {
+    throw new ApiError(400, "Invalid project ID", []);
+  }
+
+  const project = await Project.findById(projectId);
+
+  if (!project) {
+    throw new ApiError(404, "Project not found", []);
+  }
+
+  const attachments = await Attachment.find({
+    projectId: new mongoose.Types.ObjectId(projectId),
+  });
 
   return res
     .status(200)
     .json(
       new ApiResponse(
         200,
-        { task },
-        `attachment successfully added at ${new Date(Date.now())}`,
+        { attachments },
+        "Attachments retrieved successfully",
       ),
     );
 });
+
+const getDownloadableAttachmentById = asyncHandler(async (req, res) => {
+  const { projectId, taskId, attachmentId } = req.params;
+
+  if (
+    !mongoose.isValidObjectId(projectId) ||
+    !mongoose.isValidObjectId(taskId) ||
+    !mongoose.isValidObjectId(attachmentId)
+  ) {
+    throw new ApiError(400, "Invalid project, task, or attachment ID", []);
+  }
+
+  const project = await Project.findById(projectId);
+
+  if (!project) {
+    throw new ApiError(404, "Project not found", []);
+  }
+
+  const task = await Task.findOne({
+    _id: new mongoose.Types.ObjectId(taskId),
+    projectId: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!task) {
+    throw new ApiError(404, "Task not found in this project", []);
+  }
+
+  const attachment = await Attachment.findOne({
+    _id: new mongoose.Types.ObjectId(attachmentId),
+    taskId: new mongoose.Types.ObjectId(taskId),
+    projectId: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!attachment) {
+    throw new ApiError(404, "Attachment not found", []);
+  }
+
+  return res
+    .status(200)
+    .download(attachment.url, attachment.originalName, (err) => {
+      if (err) {
+        throw new ApiError(500, "Error downloading the attachment", []);
+      }
+    });
+});
+
+const getAttachmentsDetailsById = asyncHandler(async (req, res) => {
+  const { projectId, taskId, attachmentId } = req.params;
+
+  if (
+    !mongoose.isValidObjectId(projectId) ||
+    !mongoose.isValidObjectId(taskId) ||
+    !mongoose.isValidObjectId(attachmentId)
+  ) {
+    throw new ApiError(400, "Invalid project, task, or attachment ID", []);
+  }
+
+  const project = await Project.findById(projectId);
+
+  if (!project) {
+    throw new ApiError(404, "Project not found", []);
+  }
+
+  const task = await Task.findOne({
+    _id: new mongoose.Types.ObjectId(taskId),
+    projectId: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!task) {
+    throw new ApiError(404, "Task not found in this project", []);
+  }
+
+  const attachment = await Attachment.findOne({
+    _id: new mongoose.Types.ObjectId(attachmentId),
+    taskId: new mongoose.Types.ObjectId(taskId),
+    projectId: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!attachment) {
+    throw new ApiError(404, "Attachment not found", []);
+  }
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(200, { attachment }, "Attachment retrieved successfully"),
+    );
+});
+
+const deleteAttachmentById = asyncHandler(async (req, res) => {
+  const { projectId, taskId, attachmentId } = req.params;
+
+  if (
+    !mongoose.isValidObjectId(projectId) ||
+    !mongoose.isValidObjectId(taskId) ||
+    !mongoose.isValidObjectId(attachmentId)
+  ) {
+    throw new ApiError(400, "Invalid project, task, or attachment ID", []);
+  }
+
+  const project = await Project.findById(projectId);
+
+  if (!project) {
+    throw new ApiError(404, "Project not found", []);
+  }
+
+  const task = await Task.findOne({
+    _id: new mongoose.Types.ObjectId(taskId),
+    projectId: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!task) {
+    throw new ApiError(404, "Task not found in this project", []);
+  }
+
+  const attachment = await Attachment.findOne({
+    _id: new mongoose.Types.ObjectId(attachmentId),
+    taskId: new mongoose.Types.ObjectId(taskId),
+    projectId: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!attachment) {
+    throw new ApiError(404, "Attachment not found", []);
+  }
+
+  try {
+    await fs.unlink(attachment.url);
+  } catch (error) {
+    console.error("Error deleting attachment file:", error);
+    throw new ApiError(500, "Error deleting attachment file", []);
+  }
+
+  await Attachment.deleteOne({ _id: attachment._id });
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, null, "Attachment deleted successfully"));
+});
+
+export {
+  addAttachment,
+  getAttachmentsByTaskId,
+  getAttachmentsByProjectId,
+  getDownloadableAttachmentById,
+  getAttachmentsDetailsById,
+  deleteAttachmentById,
+};
