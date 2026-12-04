@@ -84,6 +84,13 @@ Project Camp Backend is a RESTful API service designed to support collaborative 
 - **File Validation:** Enforce supported file types and a maximum file size of 5 MB per file
 - **Upload Tracking:** Record the original filename, file size, MIME type, uploader, and upload timestamp for each attachment
 
+#### 3.9 User Profiles
+
+- **Profile Updates:** Allow authenticated users to update their avatar, username, bio, and age.
+- **Own Profile:** View the authenticated user's profile information.
+- **User Profile Details:** View another user's profile by their user ID, subject to role-based access and privacy restrictions.
+- **User Projects:** View all projects the authenticated user belongs to.
+
 ### 4. Technical Specifications
 
 #### 4.1 API Endpoints Structure
@@ -142,9 +149,20 @@ Project Camp Backend is a RESTful API service designed to support collaborative 
 **Note Routes** (`/api/v1/notes/`)
 
 - `POST /:projectId` - Create note (secured, Admin only)
+- `GET /:projectId` - Get a list of note (secured, role-based)
 - `GET /:projectId/n/:noteId` - Get note details (secured, role-based)
 - `PUT /:projectId/n/:noteId` - Update note (secured, Admin only)
 - `DELETE /:projectId/n/:noteId` - Delete note (secured, Admin only)
+
+***User Routes*** (`/api/v1/users/`)
+
+- `PATCH /avatar `- Update user avatar (secured, authenticated user only)
+- `PATCH /username` - Update username (secured, authenticated user only)
+- `PATCH /bio` - Update user bio (secured, authenticated user only)
+- `PATCH /age` - Update user age (secured, authenticated user only)
+- `GET /me`- Get current user's profile (secured)
+- `GET /:userId`- Get user profile by ID (secured, role/privacy-based)
+- `GET /me/project`- Get current user's projects (secured)
 
 **Health Check** (`/api/v1/healthcheck/`)
 
