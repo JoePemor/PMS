@@ -403,6 +403,7 @@ const UpdateStatus = asyncHandler(async (req, res) => {
     {
       _id: new mongoose.Types.ObjectId(taskId),
       project: new mongoose.Types.ObjectId(projectId),
+      assignedTo: new mongoose.Types.ObjectId(req.user?._id),
     },
     {
       $set: { status },

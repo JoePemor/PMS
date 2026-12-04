@@ -240,11 +240,59 @@ const updateTaskStatusValidator = () => {
   ];
 };
 
+const createSubTaskValidator = () => {
+  return [
+    body("title")
+      .trim()
+      .notEmpty()
+      .withMessage("Subtask title is required")
+      .isLength({ max: 150 })
+      .withMessage("Subtask title cannot exceed 150 characters"),
+  ];
+};
+
+const updateSubTaskValidator = () => {
+  return [
+    body("title")
+      .optional()
+      .trim()
+      .notEmpty()
+      .withMessage("Title cannot be empty")
+      .isLength({ max: 150 })
+      .withMessage("Subtask title cannot exceed 150 characters"),
+
+    body("isCompleted")
+      .optional()
+      .isBoolean({ strict: true })
+      .withMessage("isCompleted must be a boolean"),
+
+    body().custom((value) => {
+      if (value.title === undefined && value.isCompleted === undefined) {
+        throw new Error("Provide at least one field to update");
+      }
+      return true;
+    }),
+  ];
+};
+
+const uploadAttachmentValidator = () => {
+ return [
+    body().custom((value, { req }) => {
+      if (!req.files || req.files.length === 0) {
+        throw new Error("Please upload at least one file");
+      }
+
+      return true;
+    }),
+  ];
+};
+
 /**
- * createTaskValidator,
-  updateTaskValidator,
-  updateTaskStatusValidator,
- */
+  createSubTaskValidator,
+  updateSubTaskValidator,
+  ---------------
+  uploadAttachmentValidator,
+*/
 
 export {
   userRegistrationValidator,
@@ -257,4 +305,7 @@ export {
   createTaskValidator,
   updateTaskValidator,
   updateTaskStatusValidator,
+  createSubTaskValidator,
+  updateSubTaskValidator,
+  uploadAttachmentValidator,
 };

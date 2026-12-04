@@ -29,3 +29,15 @@ router
     .get(roleBaseAccess(UserRoles), getTaskById)
     .put(roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.PROJECT_ADMIN]), updateTaskValidator(), validateReq, updateTask)
     .delete(roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.PROJECT_ADMIN]), deleteTask);
+
+router
+  .route("/:projectId/t/:taskId/status")
+  .patch(
+    roleBaseAccess(UserRoles),
+    updateTaskStatusValidator(),
+    validateReq,
+    UpdateStatus,
+  );
+
+
+export default router
