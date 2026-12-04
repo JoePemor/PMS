@@ -93,6 +93,7 @@ const getAttachmentsByTaskId = asyncHandler(async (req, res) => {
   }
 
   const attachment = await Attachment.find({
+    taskId: new mongoose.Types.ObjectId(taskId),
     projectId: new mongoose.Types.ObjectId(projectId),
   });
 
@@ -210,9 +211,9 @@ const getAttachmentsDetailsById = asyncHandler(async (req, res) => {
     _id: new mongoose.Types.ObjectId(attachmentId),
     taskId: new mongoose.Types.ObjectId(taskId),
     projectId: new mongoose.Types.ObjectId(projectId),
-  });
+  }).populate("uploadedBy", "avatar username email");
 
-  if (!attachment) {
+  if (attachment.length === 0) {
     throw new ApiError(404, "Attachment not found", []);
   }
 

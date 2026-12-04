@@ -2,6 +2,7 @@ import { User } from "../model/user.model.js";
 import { Project } from "../model/project.models.js";
 import { ProjectMember } from "../model/projectmember.models.js";
 import { Note } from "../model/note.models.js";
+import { Attachment } from "../model/attachment.model.js";
 import { Task } from "../model/task.models.js";
 import { SubTask } from "../model/subtask.models.js";
 import { ApiResponse } from "../utils/api-response.js";
@@ -62,25 +63,36 @@ const deleteProject = asyncHandler(async (req, res) => {
 
   const session = await mongoose.startSession();
 
+  let deletionResult = {};
+  let attachmentsPath = [];
+
   try {
-    let deletionResult = {};
-
     await session.withTransaction(async () => {
-      const deletedProject = await Project.findByIdAndDelete(projectId, {
-        session,
-      });
-
-      if (!deletedProject) {
-        throw new ApiError(404, "Project not found");
-      }
-
-      const deletedMembers = await ProjectMember.deleteMany(
+      const deletedNotes = await Note.deleteMany(
         { project: projectId },
         { session },
       );
 
-      const deletedNotes = await Note.deleteMany(
+      const taskIds = tasks.map((task) => task._id);
+
+      const deletedTasks = await Task.deleteMany(
         { project: projectId },
+        { session },
+      );
+
+      const attachments = await Attachment.find({
+        projectId,
+      }).session(session);
+
+      const deletedAttachment = await Attachment.deleteMany(
+        {
+          projectId,
+        },
+        { session },
+      );
+
+      const deletedSubtasks = await SubTask.deleteMany(
+        { task: { $in: taskIds } },
         { session },
       );
 
@@ -90,17 +102,18 @@ const deleteProject = asyncHandler(async (req, res) => {
         { session },
       );
 
-      const taskIds = tasks.map((task) => task._id);
-
-      const deletedSubtasks = await SubTask.deleteMany(
-        { task: { $in: taskIds } },
-        { session },
-      );
-
-      const deletedTasks = await Task.deleteMany(
+      const deletedMembers = await ProjectMember.deleteMany(
         { project: projectId },
         { session },
       );
+
+      const deletedProject = await Project.findByIdAndDelete(projectId, {
+        session,
+      });
+
+      if (!deletedProject) {
+        throw new ApiError(404, "Project not found");
+      }
 
       deletionResult = {
         deletedProject,
@@ -108,18 +121,36 @@ const deleteProject = asyncHandler(async (req, res) => {
         deletedNotes,
         deletedTasks,
         deletedSubtasks,
+        deletedAttachment,
       };
 
-      return res.status(200).json(
-        new ApiResponse(
-          200,
-          {
-            deletionResult,
-          },
-          `project successfully deleted at ${new Date(Date.now())}`,
-        ),
-      );
+      attachmentsPath = attachments.map((attachment) => attachment.url);
     });
+
+    const results = await Promise.allSettled(
+      attachmentsPath.map((attachment) => fs.unlink(attachment)),
+    );
+
+    const failedDeletions = results.filter(
+      (result) => result.status === "rejected",
+    );
+
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        {
+          deletionResult,
+          fileCleanup: {
+            total: attachmentsPath.length,
+            deleted: results.filter((result) => result.status === "fulfilled")
+              .length,
+            failed: failedDeletions.length,
+            failures: failedDeletions,
+          },
+        },
+        `project successfully deleted at ${new Date(Date.now())}`,
+      ),
+    );
   } finally {
     await session.endSession();
   }
