@@ -346,7 +346,7 @@ const deleteTask = asyncHandler(async (req, res) => {
         subTasks,
       };
 
-      attachmentsPath = attachments.map((attachment) => attachment.url);
+      attachmentsPath = attachments.map((attachment) => attachment.storagePath);
     });
 
     const results = await Promise.allSettled(

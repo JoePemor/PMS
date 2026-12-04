@@ -3,6 +3,7 @@ import { Project } from "../model/project.models.js";
 import { ProjectMember } from "../model/projectmember.models.js";
 import { Note } from "../model/note.models.js";
 import { Attachment } from "../model/attachment.model.js";
+import fs from "node:fs/promises";
 import { Task } from "../model/task.models.js";
 import { SubTask } from "../model/subtask.models.js";
 import { ApiResponse } from "../utils/api-response.js";
@@ -73,21 +74,23 @@ const deleteProject = asyncHandler(async (req, res) => {
         { session },
       );
 
-      const taskIds = tasks.map((task) => task._id);
-
-      const deletedTasks = await Task.deleteMany(
+      const tasks = await Task.find(
         { project: projectId },
+        { _id: 1 },
         { session },
       );
 
-      const attachments = await Attachment.find({
-        projectId,
-      }).session(session);
+      const taskIds = tasks.map((task) => task._id);
 
       const deletedAttachment = await Attachment.deleteMany(
         {
-          projectId,
+          projectId: projectId,
         },
+        { session },
+      );
+
+      const deletedTasks = await Task.deleteMany(
+        { project: projectId },
         { session },
       );
 
@@ -96,16 +99,14 @@ const deleteProject = asyncHandler(async (req, res) => {
         { session },
       );
 
-      const tasks = await Task.find(
-        { project: projectId },
-        { _id: 1 },
-        { session },
-      );
-
       const deletedMembers = await ProjectMember.deleteMany(
         { project: projectId },
         { session },
       );
+
+      const attachments = await Attachment.find({
+        projectId,
+      }).session(session);
 
       const deletedProject = await Project.findByIdAndDelete(projectId, {
         session,
@@ -124,7 +125,7 @@ const deleteProject = asyncHandler(async (req, res) => {
         deletedAttachment,
       };
 
-      attachmentsPath = attachments.map((attachment) => attachment.url);
+      attachmentsPath = attachments.map((attachment) => attachment.storagePath);
     });
 
     const results = await Promise.allSettled(

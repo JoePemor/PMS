@@ -25,7 +25,7 @@ const attachmentSchema = new Schema(
       type: String,
       required: true,
     },
-    url: {
+    storagePath: {
       type: String,
       required: true,
     },

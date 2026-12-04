@@ -25,7 +25,7 @@ const addAttachment = asyncHandler(async (req, res) => {
 
   const task = await Task.findOne({
     _id: new mongoose.Types.ObjectId(taskId),
-    projectId: new mongoose.Types.ObjectId(projectId),
+    project: new mongoose.Types.ObjectId(projectId),
   });
 
   if (!task) {
@@ -48,7 +48,7 @@ const addAttachment = asyncHandler(async (req, res) => {
     uploadedBy: new mongoose.Types.ObjectId(req.user._id),
     storageKey: file.filename,
     originalName: file.originalname,
-    url: `${process.env.STORAGE_URL}/image/${file.filename}`,
+    storagePath: `${process.env.STORAGE_PATH}/image/${file.filename}`,
     mimeType: file.mimetype,
     size: file.size,
   }));
@@ -85,7 +85,7 @@ const getAttachmentsByTaskId = asyncHandler(async (req, res) => {
 
   const task = await Task.findOne({
     _id: new mongoose.Types.ObjectId(taskId),
-    projectId: new mongoose.Types.ObjectId(projectId),
+    project: new mongoose.Types.ObjectId(projectId),
   });
 
   if (!task) {
@@ -155,7 +155,7 @@ const getDownloadableAttachmentById = asyncHandler(async (req, res) => {
 
   const task = await Task.findOne({
     _id: new mongoose.Types.ObjectId(taskId),
-    projectId: new mongoose.Types.ObjectId(projectId),
+    project: new mongoose.Types.ObjectId(projectId),
   });
 
   if (!task) {
@@ -174,7 +174,7 @@ const getDownloadableAttachmentById = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .download(attachment.url, attachment.originalName, (err) => {
+    .download(attachment.storagePath, attachment.originalName, (err) => {
       if (err) {
         throw new ApiError(500, "Error downloading the attachment", []);
       }
@@ -200,7 +200,7 @@ const getAttachmentsDetailsById = asyncHandler(async (req, res) => {
 
   const task = await Task.findOne({
     _id: new mongoose.Types.ObjectId(taskId),
-    projectId: new mongoose.Types.ObjectId(projectId),
+    project: new mongoose.Types.ObjectId(projectId),
   });
 
   if (!task) {
@@ -243,7 +243,7 @@ const deleteAttachmentById = asyncHandler(async (req, res) => {
 
   const task = await Task.findOne({
     _id: new mongoose.Types.ObjectId(taskId),
-    projectId: new mongoose.Types.ObjectId(projectId),
+    project: new mongoose.Types.ObjectId(projectId),
   });
 
   if (!task) {
@@ -261,7 +261,7 @@ const deleteAttachmentById = asyncHandler(async (req, res) => {
   }
 
   try {
-    await fs.unlink(attachment.url);
+    await fs.unlink(attachment.storagePath);
   } catch (error) {
     console.error("Error deleting attachment file:", error);
     throw new ApiError(500, "Error deleting attachment file", []);
