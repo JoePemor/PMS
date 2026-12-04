@@ -126,8 +126,9 @@ Project Camp Backend is a RESTful API service designed to support collaborative 
 
 - `POST /:projectId/t/:taskId/subtasks` - Create subtask (secured, Admin/Project Admin)
 - `GET /:projectId/t/:taskId/st/:subTaskId` - get subtask detail (secured, role-based)
-- `PUT /:projectId/st/:subTaskId` - Update subtask (secured, role-based)
-- `DELETE /:projectId/st/:subTaskId` - Delete subtask (secured, Admin/Project Admin)
+- `GET /:projectId/t/:taskId` - get list subtask (secured, role-based)
+- `PUT /:projectId/t/:taskId/st/:subTaskId` - Update subtask (secured, role-based)
+- `DELETE /:projectId/t/:taskId/st/:subTaskId` - Delete subtask (secured, Admin/Project Admin)
 
 **Task Attachment Routes** (`/api/v1/attachment/`)
 
