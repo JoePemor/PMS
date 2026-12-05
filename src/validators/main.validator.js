@@ -287,6 +287,46 @@ const uploadAttachmentValidator = () => {
   ];
 };
 
+
+const createNoteValidator = () => {
+  return [
+    body("content")
+      .isString()
+      .withMessage("Note content must be a string")
+      .bail()
+      .trim()
+      .notEmpty()
+      .withMessage("Note content is required"),
+  ];
+};
+
+const updateNoteValidator = () => {
+  return [
+    body().custom((value) => {
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        throw new Error("Request body must be a valid object");
+      }
+
+      const fields = Object.keys(value);
+
+      if (fields.length !== 1 || fields[0] !== "content") {
+        throw new Error("Only the content field is allowed");
+      }
+
+      return true;
+    }),
+
+    body("content")
+      .isString()
+      .withMessage("Note content must be a string")
+      .bail()
+      .trim()
+      .notEmpty()
+      .withMessage("Note content cannot be empty"),
+  ];
+};
+
+
 /**
   createSubTaskValidator,
   updateSubTaskValidator,
@@ -308,4 +348,6 @@ export {
   createSubTaskValidator,
   updateSubTaskValidator,
   uploadAttachmentValidator,
+  createNoteValidator,
+  updateNoteValidator,
 };
