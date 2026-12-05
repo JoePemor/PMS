@@ -3,7 +3,7 @@ import { Task } from "../model/task.models.js";
 import { Attachment } from "../model/attachment.model.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
-import fs  from "node:fs/promises";
+import fs from "node:fs/promises";
 import { asyncHandler } from "../utils/async-handler.js";
 import mongoose from "mongoose";
 
@@ -211,7 +211,10 @@ const getAttachmentsDetailsById = asyncHandler(async (req, res) => {
     _id: new mongoose.Types.ObjectId(attachmentId),
     taskId: new mongoose.Types.ObjectId(taskId),
     projectId: new mongoose.Types.ObjectId(projectId),
-  }).populate("uploadedBy", "avatar username email");
+  })
+    .populate("uploadedBy", "avatar username email")
+    .populate("taskId", "title description")
+    .populate("projectId", "name description");
 
   if (attachment.length === 0) {
     throw new ApiError(404, "Attachment not found", []);

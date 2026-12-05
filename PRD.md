@@ -137,14 +137,14 @@ Project Camp Backend is a RESTful API service designed to support collaborative 
 - `PUT /:projectId/t/:taskId/st/:subTaskId` - Update subtask (secured, role-based)
 - `DELETE /:projectId/t/:taskId/st/:subTaskId` - Delete subtask (secured, Admin/Project Admin)
 
-**Task Attachment Routes** (`/api/v1/attachment/`)
+**Task Attachment Routes** (`/api/v1/attachments/`)
 
 - `GET /:projectId/t/:taskId/attachments/:attachmentId` — Retrieve individual attachment details and its authorized file-access information (secured, role-based),
 - `GET /:projectId/t/:taskId/attachments/:attachmentId` — Retrieve individual attachment downloadable files and its authorized file-access information (secured, role-based),
-- `GET /:projectId/t/:taskId/attachments` — Retrieve list of attachment that matches taskId,then give details and its authorized file-access information (secured, role-based),
-- `GET /:projectId/t/attachments` — Retrieve list of attachment that matches projectId,then give details and its authorized file-access information (secured, role-based),
-- `POST /:projectId/t/:taskId/attachments` — post an individual task attachment (secured, Admin/Project Admin),
 - `DELETE /:projectId/t/:taskId/attachments/:attachmentId` — Delete an individual task attachment (secured, Admin/Project Admin),
+- `GET /:projectId/t/:taskId/attachments` — Retrieve list of attachment that matches taskId,then give details and its authorized file-access information (secured, role-based),
+- `POST /:projectId/t/:taskId/attachments` — post an individual task attachment (secured, Admin/Project Admin),
+- `GET /:projectId/t/attachments` — Retrieve list of attachment that matches projectId,then give details and its authorized file-access information (secured, role-based),
 
 **Note Routes** (`/api/v1/notes/`)
 

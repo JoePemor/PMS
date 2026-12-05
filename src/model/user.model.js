@@ -111,7 +111,7 @@ userSchema.methods.generateTemporaryToken = function () {
   return { unHashedToken, hashedToken, tokenExpiry };
 };
 
-export const User = mongoose.model("user", userSchema);
+export const User = mongoose.model("User", userSchema);
 
 // this is how the document will be stored in the database and their behaviour 
 // note: only in models like user that this much methods are stored for simplicity
