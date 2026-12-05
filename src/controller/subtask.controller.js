@@ -26,7 +26,7 @@ const createSubTask = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Task not found in this project", []);
   }
 
-  const subTask = new SubTask.create({
+  const subTask = await SubTask.create({
     title,
     task: new mongoose.Types.ObjectId(task._id),
     createdBy: new mongoose.Types.ObjectId(req.user?._id),

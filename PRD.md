@@ -140,7 +140,7 @@ Project Camp Backend is a RESTful API service designed to support collaborative 
 **Task Attachment Routes** (`/api/v1/attachments/`)
 
 - `GET /:projectId/t/:taskId/attachments/:attachmentId` — Retrieve individual attachment details and its authorized file-access information (secured, role-based),
-- `GET /:projectId/t/:taskId/attachments/:attachmentId` — Retrieve individual attachment downloadable files and its authorized file-access information (secured, role-based),
+- `GET /:projectId/t/:taskId/attachments/:attachmentId/download` — Retrieve individual attachment downloadable files and its authorized file-access information (secured, role-based),
 - `DELETE /:projectId/t/:taskId/attachments/:attachmentId` — Delete an individual task attachment (secured, Admin/Project Admin),
 - `GET /:projectId/t/:taskId/attachments` — Retrieve list of attachment that matches taskId,then give details and its authorized file-access information (secured, role-based),
 - `POST /:projectId/t/:taskId/attachments` — post an individual task attachment (secured, Admin/Project Admin),
