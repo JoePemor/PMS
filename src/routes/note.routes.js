@@ -23,6 +23,7 @@ router
   .post(
     roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.MEMBER]),
     createNoteValidator(),
+    validateReq,
     createNote,
   );
 
@@ -32,6 +33,7 @@ router
   .put(
     roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.MEMBER]),
     updateNoteValidator(),
+    validateReq,
     updateNote,
   )
   .delete(

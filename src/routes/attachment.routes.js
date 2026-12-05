@@ -25,9 +25,9 @@ router
   .get(roleBaseAccess(UserRoles), getAttachmentsByTaskId)
   .post(
     roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.PROJECT_ADMIN]),
+    upload.array("attachment", 20),
     uploadAttachmentValidator(),
     validateReq,
-    upload.array("attachment", 20),
     addAttachment,
   );
 

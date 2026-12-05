@@ -4,6 +4,7 @@ import { Attachment } from "../model/attachment.model.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import fs from "node:fs/promises";
+import path from "node:path";
 import { asyncHandler } from "../utils/async-handler.js";
 import mongoose from "mongoose";
 
@@ -38,22 +39,18 @@ const addAttachment = asyncHandler(async (req, res) => {
     throw new ApiError(400, "No files uploaded", []);
   }
 
-  if (!process.env.STORAGE_URL) {
-    throw new ApiError(500, "Storage configuration is missing", []);
-  }
-
   const attachmentData = files.map((file) => ({
     taskId: new mongoose.Types.ObjectId(task._id),
     projectId: new mongoose.Types.ObjectId(project._id),
     uploadedBy: new mongoose.Types.ObjectId(req.user._id),
     storageKey: file.filename,
     originalName: file.originalname,
-    storagePath: `${process.env.STORAGE_PATH}/image/${file.filename}`,
+    storagePath: path.join(process.env.STORAGE_PATH, "public", "images", file.filename),
     mimeType: file.mimetype,
     size: file.size,
   }));
 
-  const attachments = await Attachment.insertMany(attachmentData);
+  const attachments = await Attachment.insertMany(attachmentData.select("-storagePath"));
 
   // 8. Send response
   return res
@@ -95,7 +92,9 @@ const getAttachmentsByTaskId = asyncHandler(async (req, res) => {
   const attachment = await Attachment.find({
     taskId: new mongoose.Types.ObjectId(taskId),
     projectId: new mongoose.Types.ObjectId(projectId),
-  });
+  })
+    .populate("uploadedBy", "avatar username email")
+    .select("-storagePath");
 
   if (!attachment) {
     throw new ApiError(404, "Attachment not found", []);
@@ -123,7 +122,9 @@ const getAttachmentsByProjectId = asyncHandler(async (req, res) => {
 
   const attachments = await Attachment.find({
     projectId: new mongoose.Types.ObjectId(projectId),
-  });
+  })
+    .populate("uploadedBy", "avatar username email")
+    .select("-storagePath");
 
   return res
     .status(200)
@@ -174,7 +175,7 @@ const getDownloadableAttachmentById = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .download(attachment.storagePath, attachment.originalName, (err) => {
+    .download(path.resolve(attachment.storagePath), attachment.originalName, (err) => {
       if (err) {
         throw new ApiError(500, "Error downloading the attachment", []);
       }
@@ -214,7 +215,8 @@ const getAttachmentsDetailsById = asyncHandler(async (req, res) => {
   })
     .populate("uploadedBy", "avatar username email")
     .populate("taskId", "title description")
-    .populate("projectId", "name description");
+    .populate("projectId", "name description")
+    .select("-storagePath");
 
   if (attachment.length === 0) {
     throw new ApiError(404, "Attachment not found", []);
@@ -264,7 +266,7 @@ const deleteAttachmentById = asyncHandler(async (req, res) => {
   }
 
   try {
-    await fs.unlink(attachment.storagePath);
+    await fs.unlink(path.resolve(attachment.storagePath));
   } catch (error) {
     console.error("Error deleting attachment file:", error);
     throw new ApiError(500, "Error deleting attachment file", []);
@@ -274,7 +276,7 @@ const deleteAttachmentById = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, null, "Attachment deleted successfully"));
+    .json(new ApiResponse(200, { attachment }, "Attachment deleted successfully"));
 });
 
 export {
