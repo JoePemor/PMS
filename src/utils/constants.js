@@ -13,3 +13,11 @@ export const TaskStatusEnum = {
 };
 
 export const TaskStatuses = Object.values(TaskStatusEnum);
+
+export const genderEnum = {
+  MALE: 'male',
+  FEMALE: 'female',
+  OTHER: 'other',
+}
+
+export const genderValues = Object.values(genderEnum);

@@ -1,5 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import bcrypt from "bcrypt";
+import { genderValues } from "../utils/constants.js";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
@@ -16,58 +17,71 @@ const userSchema = new Schema(
       },
     },
     username: {
-        type: String,
-        required: true,
-        lowercase: true,
-        unique: true,
-        trim: true,
-        index: true,
-      },
-    email: {
-        type: String,
-        required: true,
-        unique: true,
-        trim: true,
-        lowercase: true,
-      },
-    phoneNumber: {
-        type: Number,
-        unique: true,
-        trim: true,
-      },
-    password: {
-        type: String,
-        required: [true, "Password is required"],
-      },
-    isEmailVerified: {
-        type: Boolean,
-        default: false,
-      },
-    refreshToken: {
-        type: String,
-      },
-    forgetPasswordToken: {
-        type: String,
-      },
-    forgetPasswordExpiry: {
-        type: String,
-      },
-    emailVerificationToken: {
-        type: String,
-      },
-    emailVerificationExpiry: {
-        type: String,
-      },
+      type: String,
+      required: true,
+      lowercase: true,
+      unique: true,
+      trim: true,
+      index: true,
     },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true,
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 250,
+    },
+    gender: {
+      type: String,
+      enum: genderValues,
+    },
+    age: {
+      type: Number,
+      min: 0,
+    },
+    phoneNumber: {
+      type: Number,
+      unique: true,
+      trim: true,
+    },
+    password: {
+      type: String,
+      required: [true, "Password is required"],
+    },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    refreshToken: {
+      type: String,
+    },
+    forgetPasswordToken: {
+      type: String,
+    },
+    forgetPasswordExpiry: {
+      type: String,
+    },
+    emailVerificationToken: {
+      type: String,
+    },
+    emailVerificationExpiry: {
+      type: String,
+    },
+  },
   {
     timestamps: true,
   },
 );
 
-userSchema.pre("save", async function() {
+userSchema.pre("save", async function () {
   if (!this.isModified("password")) {
     return;
-  } 
+  }
 
   this.password = await bcrypt.hash(this.password, 10);
 });
@@ -113,5 +127,5 @@ userSchema.methods.generateTemporaryToken = function () {
 
 export const User = mongoose.model("User", userSchema);
 
-// this is how the document will be stored in the database and their behaviour 
+// this is how the document will be stored in the database and their behaviour
 // note: only in models like user that this much methods are stored for simplicity
