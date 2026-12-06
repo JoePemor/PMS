@@ -45,14 +45,20 @@ const addAttachment = asyncHandler(async (req, res) => {
     uploadedBy: new mongoose.Types.ObjectId(req.user._id),
     storageKey: file.filename,
     originalName: file.originalname,
-    storagePath: path.join(process.env.STORAGE_PATH, "public", "images", file.filename),
+    storagePath: path.join(
+      process.env.STORAGE_PATH,
+      "public",
+      "images",
+      file.filename,
+    ),
     mimeType: file.mimetype,
     size: file.size,
   }));
 
-  const attachments = await Attachment.insertMany(attachmentData.select("-storagePath"));
+  const attachments = await Attachment.insertMany(attachmentData);
 
-  // 8. Send response
+  attachments.select("-storagePath");
+
   return res
     .status(201)
     .json(
@@ -175,11 +181,15 @@ const getDownloadableAttachmentById = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .download(path.resolve(attachment.storagePath), attachment.originalName, (err) => {
-      if (err) {
-        throw new ApiError(500, "Error downloading the attachment", []);
-      }
-    });
+    .download(
+      path.resolve(attachment.storagePath),
+      attachment.originalName,
+      (err) => {
+        if (err) {
+          throw new ApiError(500, "Error downloading the attachment", []);
+        }
+      },
+    );
 });
 
 const getAttachmentsDetailsById = asyncHandler(async (req, res) => {
@@ -276,7 +286,9 @@ const deleteAttachmentById = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, { attachment }, "Attachment deleted successfully"));
+    .json(
+      new ApiResponse(200, { attachment }, "Attachment deleted successfully"),
+    );
 });
 
 export {

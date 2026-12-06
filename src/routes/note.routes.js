@@ -21,7 +21,7 @@ router
   .route("/:projectId")
   .get(roleBaseAccess(UserRoles), getNote)
   .post(
-    roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.MEMBER]),
+    roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.PROJECT_ADMIN]),
     createNoteValidator(),
     validateReq,
     createNote,
@@ -31,7 +31,7 @@ router
   .route("/:projectId/n/:noteId")
   .get(roleBaseAccess(UserRoles), getNoteById)
   .put(
-    roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.MEMBER]),
+    roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.PROJECT_ADMIN]),
     updateNoteValidator(),
     validateReq,
     updateNote,
