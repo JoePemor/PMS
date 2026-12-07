@@ -45,21 +45,17 @@ const createProject = asyncHandler(async (req, res) => {
 const deleteProject = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
 
-  if (!projectId) {
-    throw new ApiError(400, "invalid project id", []);
+  if (!projectId || !mongoose.isValidObjectId(projectId)) {
+    throw new ApiError(400, "Invalid project ID", []);
   }
 
-  if (!mongoose.isValidObjectId(projectId)) {
-    throw new ApiError(400, "invalid project credentials", []);
-  }
-
-  const reqestingUser = await ProjectMember.findOne({
-    user: new mongoose.Types.ObjectId(req.user?._id),
-    project: new mongoose.Types.ObjectId(projectId),
+  const requestingUser = await ProjectMember.findOne({
+    user: req.user?._id,
+    project: projectId,
   });
 
-  if (!reqestingUser) {
-    throw new ApiError(400, "User can't make request", []);
+  if (!requestingUser) {
+    throw new ApiError(403, "User cannot make this request", []);
   }
 
   const session = await mongoose.startSession();
@@ -69,10 +65,13 @@ const deleteProject = asyncHandler(async (req, res) => {
 
   try {
     await session.withTransaction(async () => {
-      const deletedNotes = await Note.deleteMany(
-        { project: projectId },
-        { session },
-      );
+      const attachments = await Attachment.find({
+        projectId,
+      })
+        .select("storagePath")
+        .session(session);
+
+      attachmentsPath = attachments.map((attachment) => attachment.storagePath);
 
       const tasks = await Task.find(
         { project: projectId },
@@ -82,15 +81,13 @@ const deleteProject = asyncHandler(async (req, res) => {
 
       const taskIds = tasks.map((task) => task._id);
 
-      const deletedAttachment = await Attachment.deleteMany(
-        {
-          projectId: projectId,
-        },
+      const deletedNotes = await Note.deleteMany(
+        { project: projectId },
         { session },
       );
 
-      const deletedTasks = await Task.deleteMany(
-        { project: projectId },
+      const deletedAttachment = await Attachment.deleteMany(
+        { projectId },
         { session },
       );
 
@@ -99,21 +96,22 @@ const deleteProject = asyncHandler(async (req, res) => {
         { session },
       );
 
-      const deletedMembers = await ProjectMember.deleteMany(
+      const deletedTasks = await Task.deleteMany(
         { project: projectId },
         { session },
       );
 
-      const attachments = await Attachment.find({
-        projectId,
-      }).session(session);
+      const deletedMembers = await ProjectMember.deleteMany(
+        { project: projectId },
+        { session },
+      );
 
       const deletedProject = await Project.findByIdAndDelete(projectId, {
         session,
       });
 
       if (!deletedProject) {
-        throw new ApiError(404, "Project not found");
+        throw new ApiError(404, "Project not found", []);
       }
 
       deletionResult = {
@@ -124,17 +122,21 @@ const deleteProject = asyncHandler(async (req, res) => {
         deletedSubtasks,
         deletedAttachment,
       };
-
-      attachmentsPath = attachments.map((attachment) => attachment.storagePath);
     });
 
-    const results = await Promise.allSettled(
-      attachmentsPath.map((attachment) => fs.unlink(attachment)),
+    const cleanupResults = await Promise.allSettled(
+      attachmentsPath.map((filePath) => fs.unlink(filePath)),
     );
 
-    const failedDeletions = results.filter(
+    const failedDeletions = cleanupResults.filter(
       (result) => result.status === "rejected",
     );
+
+    failedDeletions.forEach((result) => {
+      console.error("Attachment cleanup failed:", result.reason);
+    });
+
+    const failedCount = failedDeletions.length;
 
     return res.status(200).json(
       new ApiResponse(
@@ -143,13 +145,12 @@ const deleteProject = asyncHandler(async (req, res) => {
           deletionResult,
           fileCleanup: {
             total: attachmentsPath.length,
-            deleted: results.filter((result) => result.status === "fulfilled")
-              .length,
-            failed: failedDeletions.length,
-            failures: failedDeletions,
+            deleted: cleanupResults.length - failedCount,
+            failed: failedCount,
+            status: failedCount > 0 ? "partial" : "complete",
           },
         },
-        `project successfully deleted at ${new Date(Date.now())}`,
+        "Project successfully deleted",
       ),
     );
   } finally {
