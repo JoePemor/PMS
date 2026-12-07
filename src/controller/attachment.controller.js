@@ -228,7 +228,7 @@ const getAttachmentsDetailsById = asyncHandler(async (req, res) => {
     .populate("projectId", "name description")
     .select("-storagePath");
 
-  if (attachment.length === 0) {
+  if (!attachment) {
     throw new ApiError(404, "Attachment not found", []);
   }
 

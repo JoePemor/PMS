@@ -3,7 +3,6 @@ import { ProjectMember } from "../model/projectmember.models.js";
 import { ApiError } from "../utils/api-error.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import jwt from "jsonwebtoken";
-import { toASCII } from "nodemailer/lib/punycode";
 import mongoose from "mongoose";
 
 export const verifyJWT = asyncHandler(async (req, res, next) => {
