@@ -143,7 +143,7 @@ const getAttachmentsByProjectId = asyncHandler(async (req, res) => {
     );
 });
 
-const getDownloadableAttachmentById = asyncHandler(async (req, res) => {
+const getDownloadableAttachmentById = asyncHandler(async (req, res, next) => {
   const { projectId, taskId, attachmentId } = req.params;
 
   if (
@@ -186,7 +186,10 @@ const getDownloadableAttachmentById = asyncHandler(async (req, res) => {
       attachment.originalName,
       (err) => {
         if (err) {
-          throw new ApiError(500, "Error downloading the attachment", []);
+          next(
+            new ApiError(500, "Error downloading the attachment", [])
+          );
+          console.error("Error downloading the attachment:", err);
         }
       },
     );
