@@ -196,14 +196,6 @@ const updateSubTask = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Task not found in this project", []);
   }
 
-  if (TaskStatuses.includes(isCompleted)) {
-    throw new ApiError(
-      400,
-      `isCompleted must be one of ${TaskStatuses.join(", ")}`,
-      [],
-    );
-  }
-
   const subTask = await SubTask.findOneAndUpdate(
     {
       _id: new mongoose.Types.ObjectId(subTaskId),

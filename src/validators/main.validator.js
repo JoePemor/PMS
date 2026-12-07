@@ -263,7 +263,7 @@ const updateSubTaskValidator = () => {
 
     body("isCompleted")
       .optional()
-      .isBoolean({ strict: true })
+      .isBoolean()
       .withMessage("isCompleted must be a boolean"),
 
     body().custom((value) => {
