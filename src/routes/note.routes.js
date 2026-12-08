@@ -21,7 +21,7 @@ router
   .route("/:projectId")
   .get(roleBaseAccess(UserRoles), getNote)
   .post(
-    roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.PROJECT_ADMIN]),
+    roleBaseAccess([UserRoleEnum.ADMIN]),
     createNoteValidator(),
     validateReq,
     createNote,
@@ -36,9 +36,6 @@ router
     validateReq,
     updateNote,
   )
-  .delete(
-    roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.MEMBER]),
-    deleteNote,
-  );
+  .delete(roleBaseAccess([UserRoleEnum.ADMIN]), deleteNote);
 
 export default router;

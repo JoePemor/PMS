@@ -28,7 +28,7 @@ router
 router
     .route("/:projectId/t/:taskId/st/:subTaskId")
     .get(roleBaseAccess(UserRoles), getSubTaskById)
-    .put(roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.PROJECT_ADMIN]), updateSubTaskValidator(), validateReq, updateSubTask)
+    .put(roleBaseAccess(UserRoles), updateSubTaskValidator(), validateReq, updateSubTask)
     .delete(roleBaseAccess([UserRoleEnum.ADMIN, UserRoleEnum.PROJECT_ADMIN]), deleteSubTask);
 
 export default router;
