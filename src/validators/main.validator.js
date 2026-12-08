@@ -276,7 +276,7 @@ const updateSubTaskValidator = () => {
 };
 
 const uploadAttachmentValidator = () => {
- return [
+  return [
     body().custom((value, { req }) => {
       if (!req.files || req.files.length === 0) {
         throw new Error("Please upload at least one file");
@@ -286,7 +286,6 @@ const uploadAttachmentValidator = () => {
     }),
   ];
 };
-
 
 const createNoteValidator = () => {
   return [
@@ -325,7 +324,6 @@ const updateNoteValidator = () => {
       .withMessage("Note content cannot be empty"),
   ];
 };
-
 
 /**
   createSubTaskValidator,

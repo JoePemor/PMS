@@ -21,3 +21,16 @@ export const genderEnum = {
 }
 
 export const genderValues = Object.values(genderEnum);
+
+export const AllowedFileTypesEnum = {
+  PDF: "application/pdf",
+  JPEG: "image/jpeg",
+  PNG: "image/png",
+  WEBP: "image/webp",
+  DOCX: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  XLSX: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  TXT: "text/plain",
+  CSV: "text/csv",
+};
+
+export const AllowedFileTypes = Object.values(AllowedFileTypesEnum); 
