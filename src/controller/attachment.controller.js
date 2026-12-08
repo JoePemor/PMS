@@ -57,14 +57,19 @@ const addAttachment = asyncHandler(async (req, res) => {
 
   const attachments = await Attachment.insertMany(attachmentData);
 
-  attachments.select("-storagePath");
+  const filterAttachment = attachments.map(
+    (attachment) => {
+      const { storagePath, ...safeAttachment } = attachment.toObject();
+      return safeAttachment
+    }
+  );
 
   return res
     .status(201)
     .json(
       new ApiResponse(
         201,
-        { attachments },
+        { attachments: filterAttachment },
         `${attachments.length} attachment(s) added successfully`,
       ),
     );
@@ -186,9 +191,7 @@ const getDownloadableAttachmentById = asyncHandler(async (req, res, next) => {
       attachment.originalName,
       (err) => {
         if (err) {
-          next(
-            new ApiError(500, "Error downloading the attachment", [])
-          );
+          next(new ApiError(500, "Error downloading the attachment", []));
           console.error("Error downloading the attachment:", err);
         }
       },
