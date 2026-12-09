@@ -277,6 +277,11 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
   const newAccessToken = user.generateAccessToken();
   const newRefreshToken = user.generateRefreshToken();
 
+  const hashedNewRefreshToken = crypto
+    .createHash("sha256")
+    .update(newRefreshToken)
+    .digest("hex");
+
   const updatedUser = await User.findOneAndUpdate(
     {
       _id: user._id,
@@ -284,7 +289,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     },
     {
       $set: {
-        refreshToken: newRefreshToken,
+        refreshToken: hashedNewRefreshToken,
       },
     },
     {
