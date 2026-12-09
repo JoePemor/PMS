@@ -20,7 +20,12 @@ const generateRefreshAndAccessToken = async (UserId) => {
     const accessToken = user.generateAccessToken();
     const refreshToken = user.generateRefreshToken();
 
-    user.refreshToken = refreshToken;
+    const hashedRefreshToken = crypto
+      .createHash("sha256")
+      .update(refreshToken)
+      .digest("hex");
+
+    user.refreshToken = hashedRefreshToken;
     await user.save({ validateBeforeSave: false });
 
     return { accessToken, refreshToken };
@@ -232,47 +237,75 @@ const resendVerificationEmail = asyncHandler(async (req, res) => {
 });
 
 const refreshAccessToken = asyncHandler(async (req, res) => {
-  const mainRefreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+  const incomingRefreshToken =
+    req.cookies?.refreshToken || req.body?.refreshToken;
 
-  if (!mainRefreshToken) {
-    throw new ApiError(401, "Unauthorize Access, no refresh token passed");
+  if (!incomingRefreshToken) {
+    throw new ApiError(401, "Refresh token is required", []);
   }
+
+  let decodedToken;
 
   try {
-    const decodedToken = jwt.verify(
-      mainRefreshToken,
+    decodedToken = jwt.verify(
+      incomingRefreshToken,
       process.env.REFRESH_TOKEN_SECRET,
     );
-
-    const user = await User.findById(decodedToken?._id);
-
-    if (!user) {
-      throw new ApiError(404, "user not found");
-    }
-
-    if (mainRefreshToken !== user?.refreshToken) {
-      throw new ApiError(401, "Expired refreshToken/ invaild Token");
-    }
-
-    const { accessToken, refreshToken: newRefreshToken } =
-      await generateRefreshAndAccessToken(user._id);
-
-    user.refreshToken = newRefreshToken;
-    await user.save({ validateBeforeSave: false });
-
-    const options = {
-      httpOnly: true,
-      secure: true,
-    };
-
-    return res
-      .status(200)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", newRefreshToken, options)
-      .json(new ApiResponse(200, {}, "access token succefully refreshed"));
-  } catch (err) {
-    throw new ApiError(400, "invalid token");
+  } catch (error) {
+    throw new ApiError(401, "Invalid or expired refresh token", []);
   }
+
+  if (!decodedToken?._id) {
+    throw new ApiError(401, "Invalid refresh token payload", []);
+  }
+
+  const user = await User.findById(decodedToken._id);
+
+  if (!user) {
+    throw new ApiError(401, "User not found", []);
+  }
+
+  const hashedRefreshToken = crypto
+    .createHash("sha256")
+    .update(incomingRefreshToken)
+    .digest("hex");
+
+  if (user?.refreshToken !== hashedRefreshToken) {
+    throw new ApiError(401, "Refresh token is no longer valid", []);
+  }
+
+  const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
+    user.generateAccessToken();
+
+  const updatedUser = await User.findOneAndUpdate(
+    {
+      _id: user._id,
+      refreshToken: incomingRefreshToken,
+    },
+    {
+      $set: {
+        refreshToken: newRefreshToken,
+      },
+    },
+    {
+      new: true,
+    },
+  );
+
+  if (!updatedUser) {
+    throw new ApiError(401, "Refresh token has already been used", []);
+  }
+
+  const options = {
+    httpOnly: true,
+    secure: true,
+  };
+
+  return res
+    .status(200)
+    .cookie("accessToken", newAccessToken, options)
+    .cookie("refreshToken", newRefreshToken, options)
+    .json(new ApiResponse(200, {}, "Access token successfully refreshed"));
 });
 
 const forgetPasswordRequest = asyncHandler(async (req, res) => {
@@ -318,7 +351,7 @@ const resetForgotPassword = asyncHandler(async (req, res) => {
   if (!resetToken || !newPassword) {
     throw new ApiError(400, "Reset token and new password are required");
   }
-  
+
   const hashedResetToken = crypto
     .createHash("sha256")
     .update(resetToken)
