@@ -274,13 +274,13 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     throw new ApiError(401, "Refresh token is no longer valid", []);
   }
 
-  const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
-    user.generateAccessToken();
+  const newAccessToken = user.generateAccessToken();
+  const newRefreshToken = user.generateRefreshToken();
 
   const updatedUser = await User.findOneAndUpdate(
     {
       _id: user._id,
-      refreshToken: incomingRefreshToken,
+      refreshToken: hashedRefreshToken,
     },
     {
       $set: {
