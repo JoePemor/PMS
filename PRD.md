@@ -162,7 +162,7 @@ _**User Routes**_ (`/api/v1/users/`)
 - `PATCH /age` - Update user age (secured, authenticated user only)
 - `GET /me`- Get current user's profile (secured)
 - `GET /:userId`- Get user profile by ID (secured, role/privacy-based)
-- `GET /me/project`- Get current user's projects (secured)
+- `PATCH /gender` - Update user gender (secured, authenticated user only)
 
 **Health Check** (`/api/v1/healthcheck/`)
 

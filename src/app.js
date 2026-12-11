@@ -35,6 +35,7 @@ import taskRouter from "./routes/task.routes.js";
 import subTaskRouter from "./routes/subtask.routes.js";
 import attachmentRouter from "./routes/attachment.routes.js";
 import noteRouter from "./routes/note.routes.js";
+import userRouter from "./routes/user.routes.js"
 
 app.use("/api/v1/healthcheck", healthCheckerRouter);
 app.use("/api/v1/testmailer", testEmailSenderRouter);
@@ -44,5 +45,6 @@ app.use("/api/v1/tasks", taskRouter);
 app.use("/api/v1/subtasks", subTaskRouter);
 app.use("/api/v1/attachments", attachmentRouter);
 app.use("/api/v1/notes", noteRouter);
+app.use("/api/v1/user", userRouter);
 
 // app.js handles builds/configs of the Express application

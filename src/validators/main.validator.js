@@ -1,6 +1,7 @@
 import { body } from "express-validator";
 import { TaskStatuses } from "../utils/constants.js";
 import { UserRoleEnum } from "../utils/constants.js";
+import { genderValues } from "../utils/constants.js";
 
 const userRegistrationValidator = () => {
   return [
@@ -325,12 +326,73 @@ const updateNoteValidator = () => {
   ];
 };
 
-/**
-  createSubTaskValidator,
-  updateSubTaskValidator,
-  ---------------
-  uploadAttachmentValidator,
-*/
+const editUsernameValidator = () => {
+  return [
+    body("username")
+      .isString()
+      .withMessage("Username must be a string")
+      .bail()
+      .trim()
+      .notEmpty()
+      .withMessage("Username is required")
+      .bail()
+      .isLength({ min: 3, max: 30 })
+      .withMessage("Username must be between 3 and 30 characters"),
+  ];
+};
+
+const updateBioValidator = () => {
+  return [
+    body("bio")
+      .isString()
+      .withMessage("Bio must be a string")
+      .bail()
+      .trim()
+      .notEmpty()
+      .withMessage("Bio cannot be empty")
+      .bail()
+      .isLength({ max: 250 })
+      .withMessage("Bio cannot exceed 250 characters"),
+  ];
+};
+
+const updateAgeValidator = () => {
+  return [
+    body("age")
+      .notEmpty()
+      .withMessage("Age is required")
+      .bail()
+      .isInt({ min: 1 })
+      .withMessage("Age must be a positive integer")
+      .bail()
+      .toInt(),
+  ];
+};
+
+const editGenderValidator = () => {
+  return [
+    body("gender")
+      .isString()
+      .withMessage("Gender must be a string")
+      .bail()
+      .isIn(genderValues)
+      .withMessage(
+        `Gender must be one of: ${genderValues.join(", ")}`,
+      ),
+  ];
+};
+
+const uploadAvatarValidator = () => {
+  return [
+    body().custom((value, { req }) => {
+      if (!req.file) {
+        throw new Error("Avatar file is required");
+      }
+
+      return true;
+    }),
+  ];
+};
 
 export {
   userRegistrationValidator,
@@ -348,4 +410,9 @@ export {
   uploadAttachmentValidator,
   createNoteValidator,
   updateNoteValidator,
+  editUsernameValidator,
+  updateBioValidator,
+  updateAgeValidator,
+  editGenderValidator,
+  uploadAvatarValidator
 };
