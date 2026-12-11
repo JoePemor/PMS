@@ -22,6 +22,16 @@ const uploadAvatar = asyncHandler(async (req, res) => {
     throw new ApiError(400, "No avatar file provided", []);
   }
 
+  const updatedUser = await User.findByIdAndUpdate(
+    user._id,
+    { $set: { "avatar.localpath": newLocalPath } },
+    { new: true },
+  );
+
+  if (!updatedUser) {
+    throw new ApiError(500, "failed to update database", []);
+  }
+
   const oldLocalPath = user.avatar?.localpath;
   const newLocalPath = path.join(
     process.env.STORAGE_PATH,
@@ -39,16 +49,6 @@ const uploadAvatar = asyncHandler(async (req, res) => {
         throw new ApiError(500, "Error deleting previous avatar", []);
       }
     }
-  }
-
-  const updatedUser = await User.findByIdAndUpdate(
-    user._id,
-    { $set: { "avatar.localpath": newLocalPath } },
-    { new: true },
-  );
-
-  if (!updatedUser) {
-    throw new ApiError(500, "failed to update database", []);
   }
 
   return res
@@ -121,7 +121,7 @@ const updateAge = asyncHandler(async (req, res) => {
     throw new ApiError(400, "invaild req data", []);
   }
 
-  if (age < 1) {
+  if (!Number.isInteger(age) || age < 1) {
     throw new ApiError(400, "invaild req data, user can't be 0yr old", []);
   }
 
@@ -463,7 +463,9 @@ const getUserProfileById = asyncHandler(async (req, res) => {
     },
   ]);
 
-  return res.status(200).json(200, { userDetails }, "user profile feteched");
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { userDetails }, "user profile feteched"));
 });
 
 export {
