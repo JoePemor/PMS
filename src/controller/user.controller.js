@@ -12,6 +12,8 @@ const uploadAvatar = asyncHandler(async (req, res) => {
     "-password -refreshToken -emailVerificationExpiry -emailVerificationToken",
   );
 
+  const allowedFileType = ["image/jpeg", "image/png", "image/webp"];
+
   if (!user) {
     throw new ApiError(404, "User not found", []);
   }
@@ -22,14 +24,8 @@ const uploadAvatar = asyncHandler(async (req, res) => {
     throw new ApiError(400, "No avatar file provided", []);
   }
 
-  const updatedUser = await User.findByIdAndUpdate(
-    user._id,
-    { $set: { "avatar.localpath": newLocalPath } },
-    { new: true },
-  );
-
-  if (!updatedUser) {
-    throw new ApiError(500, "failed to update database", []);
+  if (!allowedFileType.includes(avatarFile.mimetype)) {
+    throw new ApiError(400, "unsupported file type", []);
   }
 
   const oldLocalPath = user.avatar?.localpath;
@@ -39,6 +35,16 @@ const uploadAvatar = asyncHandler(async (req, res) => {
     "images",
     avatarFile.filename,
   );
+
+  const updatedUser = await User.findByIdAndUpdate(
+    user._id,
+    { $set: { "avatar.localpath": newLocalPath } },
+    { new: true },
+  );
+
+  if (!updatedUser) {
+    throw new ApiError(500, "failed to update database", []);
+  }
 
   if (oldLocalPath) {
     try {
