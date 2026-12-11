@@ -1,17 +1,11 @@
 import { User } from "../model/user.model.js";
-import { Project } from "../model/project.models.js";
-import { ProjectMember } from "../model/projectmember.models.js";
-import { Note } from "../model/note.models.js";
-import { Attachment } from "../model/attachment.model.js";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { Task } from "../model/task.models.js";
-import { SubTask } from "../model/subtask.models.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import mongoose from "mongoose";
-import { UserRoleEnum, UserRoles } from "../utils/constants.js";
+import { genderValues } from "../utils/constants.js";
 
 const uploadAvatar = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user?._id).select(
@@ -26,10 +20,6 @@ const uploadAvatar = asyncHandler(async (req, res) => {
 
   if (!avatarFile) {
     throw new ApiError(400, "No avatar file provided", []);
-  }
-
-  if (!process.env.STORAGE_PATH) {
-    throw new ApiError(500, "Storage path is not configured", []);
   }
 
   const oldLocalPath = user.avatar?.localpath;
@@ -56,6 +46,10 @@ const uploadAvatar = asyncHandler(async (req, res) => {
     { $set: { "avatar.localpath": newLocalPath } },
     { new: true },
   );
+
+  if (!updatedUser) {
+    throw new ApiError(500, "failed to update database", []);
+  }
 
   return res
     .status(200)
@@ -127,6 +121,10 @@ const updateAge = asyncHandler(async (req, res) => {
     throw new ApiError(400, "invaild req data", []);
   }
 
+  if (age < 1) {
+    throw new ApiError(400, "invaild req data, user can't be 0yr old", []);
+  }
+
   const user = await User.findById(req.user?._id).select(
     "-password -refreshToken -emailVerificationExpiry -emailVerificationToken",
   );
@@ -143,8 +141,37 @@ const updateAge = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, { age: user.age }, "age successfully updated"));
 });
 
+const editGender = asyncHandler(async (req, res) => {
+  const { gender } = req.body;
+
+  if (!genderValues.includes(gender)) {
+    throw new ApiError(400, "invaild req data", []);
+  }
+
+  const user = await User.findById(req.user?._id).select(
+    "-password -refreshToken -emailVerificationExpiry -emailVerificationToken",
+  );
+
+  if (!user) {
+    throw new ApiError(404, "User not found", []);
+  }
+
+  user.gender = gender;
+  await user.save({ validateBeforeSave: false });
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        { gender: user.gender },
+        "gender successfully updated",
+      ),
+    );
+});
+
 const getUserProfile = asyncHandler(async (req, res) => {
-  const userdetails = await User.aggregate([
+  const userDetails = await User.aggregate([
     {
       $match: {
         _id: new mongoose.Types.ObjectId(req.user?._id),
@@ -264,8 +291,160 @@ const getUserProfile = asyncHandler(async (req, res) => {
                     createdBy: {
                       $arrayElemAt: ["$createdBy", 0],
                     },
-                    tasks: {
-                      $arrayElemAt: ["$tasks", 0],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $addFields: {
+              project: {
+                $arrayElemAt: ["$projects", 0],
+              },
+            },
+          },
+        ],
+      },
+    },
+  ]);
+
+  if (userDetails.length == 0) {
+    throw new ApiError(404, "User not found or error while fetching data", [
+      userDetails,
+    ]);
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { userDetails }, "user profile feteched"));
+});
+
+const getUserProfileById = asyncHandler(async (req, res) => {
+  const { userId } = req.params;
+
+  if (!userId || !mongoose.isValidObjectId(userId)) {
+    throw new ApiError(400, "invaild req data", []);
+  }
+
+  const userDetails = await User.aggregate([
+    {
+      $match: {
+        _id: new mongoose.Types.ObjectId(userId),
+      },
+    },
+    {
+      $project: {
+        _id: 1,
+        avatar: 1,
+        email: 1,
+        username: 1,
+        phoneNumber: 1,
+        bio: 1,
+        gender: 1,
+        age: 1,
+      },
+    },
+    {
+      $lookup: {
+        from: "projectmembers",
+        localField: "_id",
+        foreignField: "user",
+        as: "projectmembership",
+        pipeline: [
+          {
+            $lookup: {
+              from: "projects",
+              localField: "project",
+              foreignField: "_id",
+              as: "projects",
+              pipeline: [
+                {
+                  $lookup: {
+                    from: "users",
+                    localField: "createdBy",
+                    foreignField: "_id",
+                    as: "createdBy",
+                    pipeline: [
+                      {
+                        $project: {
+                          _id: 1,
+                          avatar: 1,
+                          email: 1,
+                          username: 1,
+                          phoneNumber: 1,
+                          bio: 1,
+                          gender: 1,
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  $lookup: {
+                    from: "tasks",
+                    localField: "_id",
+                    foreignField: "project",
+                    as: "tasks",
+                    pipeline: [
+                      {
+                        $lookup: {
+                          from: "users",
+                          localField: "assignedBy",
+                          foreignField: "_id",
+                          as: "assignedBy",
+                          pipeline: [
+                            {
+                              $project: {
+                                _id: 1,
+                                avatar: 1,
+                                email: 1,
+                                username: 1,
+                                phoneNumber: 1,
+                                bio: 1,
+                                gender: 1,
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        $lookup: {
+                          from: "users",
+                          localField: "assignedTo",
+                          foreignField: "_id",
+                          as: "assignedTo",
+                          pipeline: [
+                            {
+                              $project: {
+                                _id: 1,
+                                avatar: 1,
+                                email: 1,
+                                username: 1,
+                                phoneNumber: 1,
+                                bio: 1,
+                                gender: 1,
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        $addFields: {
+                          assignedBy: {
+                            $arrayElemAt: ["$assignedBy", 0],
+                          },
+                          assignedTo: {
+                            $arrayElemAt: ["$assignedTo", 0],
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  $addFields: {
+                    createdBy: {
+                      $arrayElemAt: ["$createdBy", 0],
                     },
                   },
                 },
@@ -282,38 +461,15 @@ const getUserProfile = asyncHandler(async (req, res) => {
         ],
       },
     },
-    {
-      $addFields: {
-        projectmembership: {
-          $arrayElemAt: ["$projectmembership", 0],
-        },
-      },
-    },
   ]);
 
-  if (!userdetails) {
-    throw new ApiError(404, "User not found or error while fetching data", [userdetails])
-  }
-
-  return res 
-    .status(200)
-    .json(
-      new ApiResponse(
-        200,
-        {userdetails},
-        "user profile feteched"
-      )
-    )
-});
-
-const getUserProfileById = asyncHandler(async (req, res) => {
-  // ok
+  return res.status(200).json(200, { userDetails }, "user profile feteched");
 });
 
 export {
   uploadAvatar,
   editUsername,
-  editEmail,
+  editGender,
   updatebio,
   updateAge,
   getUserProfile,
