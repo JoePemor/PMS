@@ -1,5 +1,6 @@
 import Mailgen from "mailgen";
 import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
 /**
  * the data that the object {option: params of sendMail} should carry 
@@ -25,14 +26,7 @@ const sendMail = async (option) => {
   );
   const emailHtmlFormat = mailGenerator.generate(option.mailgenContent);
 
-  const transporter = nodemailer.createTransport({
-    host: process.env.MAILTRAP_SMTP_HOST,
-    port: process.env.MAILTRAP_SMTP_PORT,
-    auth: {
-      user: process.env.MAILTRAP_SMTP_USERNAME,
-      pass: process.env.MAILTRAP_SMTP_PASSWORD,
-    },
-  });
+  const resend = new Resend(process.env.RESEND_API_KEY);
 
   const mail = {
     from: "joelsonjesururoejuvweyerome@gmail.com",
@@ -43,7 +37,7 @@ const sendMail = async (option) => {
   };
 
   try {
-    await transporter.sendMail(mail);
+    await resend.emails.send(mail);
     return true;
   } catch (error) {
     console.error(
