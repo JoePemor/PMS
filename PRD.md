@@ -161,7 +161,7 @@ _**User Routes**_ (`/api/v1/users/`)
 - `PATCH /bio` - Update user bio (secured, authenticated user only)
 - `PATCH /age` - Update user age (secured, authenticated user only)
 - `GET /me`- Get current user's profile (secured)
-- `GET /:userId`- Get user profile by ID (secured, role/privacy-based)
+- `POST /:userId`- Get user profile by ID and username or email (secured, role/privacy-based)
 - `PATCH /gender` - Update user gender (secured, authenticated user only)
 
 **Health Check** (`/api/v1/healthcheck/`)
