@@ -1,14 +1,16 @@
 import dotenv from 'dotenv';
-import app from './app.js';
-import connectDb from './db/dbConnector.js';
-import dns from 'dns';
-
-dns.setServers(['8.8.8.8', '8.8.4.4']);
 
 dotenv.config({
     path: './.env',
 });
+
+import app from './app.js';
+import connectDb from './db/dbConnector.js';
+import dns from 'dns';
+
 const port = process.env.APP_PORT || 3000;
+
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 
 connectDb()
     .then(() => {       

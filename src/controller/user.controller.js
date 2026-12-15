@@ -327,15 +327,24 @@ const getUserProfile = asyncHandler(async (req, res) => {
 
 const getUserProfileById = asyncHandler(async (req, res) => {
   const { userId } = req.params;
+  const { username, email } = req.body;
 
   if (!userId || !mongoose.isValidObjectId(userId)) {
     throw new ApiError(400, "invaild req data", []);
   }
 
+  if (!username || !email) {
+    throw new ApiError(400, "user name or email address need", []);
+  }
+
   const userDetails = await User.aggregate([
     {
       $match: {
-        _id: new mongoose.Types.ObjectId(userId),
+        $or: [
+          { _id: new mongoose.Types.ObjectId(userId) },
+          { email },
+          { username },
+        ],
       },
     },
     {

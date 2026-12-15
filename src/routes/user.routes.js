@@ -24,7 +24,7 @@ router.use(verifyJWT);
 
 router.route("/me").get(getUserProfile);
 
-router.route("/:userId").get(getUserProfileById);
+router.route("/:userId").post(getUserProfileById);
 
 router
   .route("/avatar")

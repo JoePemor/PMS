@@ -269,12 +269,18 @@ const getProjects = asyncHandler(async (req, res) => {
 
 const getProjectById = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
+  const { name } = req.body;
 
   if (!mongoose.isValidObjectId(projectId)) {
     throw new ApiError(400, "invalid project credentials", []);
   }
 
-  const project = await Project.findById(projectId);
+  const project = await Project.findOne({
+   $or : [
+    { _id: projectId,},
+    {name}
+   ]
+  });
 
   if (!project) {
     throw new ApiError(404, "Project not Found", []);
@@ -293,7 +299,7 @@ const getProjectById = asyncHandler(async (req, res) => {
 
 const addMembersToProject = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
-  const { email, role } = req.body;
+  const { username, email, role } = req.body;
 
   if (!mongoose.isValidObjectId(projectId)) {
     throw new ApiError(400, "invalid project credentials", []);
@@ -305,10 +311,19 @@ const addMembersToProject = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Project not Found", []);
   }
 
-  const user = await User.findOne({ email });
+  const user = await User.findOne({
+    $or: [  
+      { email },
+      {username}
+    ]
+  });
 
   if (!user) {
     throw new ApiError(404, "user not Found", []);
+  }
+
+  if (role !== UserRoleEnum.MEMBER) {
+    throw new ApiError(404, "user can't be project admin or admin", []);
   }
 
   const reqestingUser = await ProjectMember.findOne({

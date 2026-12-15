@@ -30,6 +30,7 @@ const userSchema = new Schema(
       unique: true,
       trim: true,
       lowercase: true,
+      index: true,
     },
     bio: {
       type: String,
