@@ -35,7 +35,6 @@ const userRegistrationValidator = () => {
 const userLoginValidator = () => {
   return [
     body("email")
-      .optional()
       .trim()
       .notEmpty()
       .withMessage("field is required")
@@ -99,6 +98,12 @@ const addMembersToProjectValidator = () => {
       .withMessage("Please provide a valid email address")
       .notEmpty()
       .withMessage("Email is required"),
+
+    body("username")
+      .isString()
+      .withMessage("username must be a string")
+      .trim()
+      .optional(),
 
     body("role")
       .optional()
@@ -376,9 +381,7 @@ const editGenderValidator = () => {
       .withMessage("Gender must be a string")
       .bail()
       .isIn(genderValues)
-      .withMessage(
-        `Gender must be one of: ${genderValues.join(", ")}`,
-      ),
+      .withMessage(`Gender must be one of: ${genderValues.join(", ")}`),
   ];
 };
 
@@ -414,5 +417,5 @@ export {
   updateBioValidator,
   updateAgeValidator,
   editGenderValidator,
-  uploadAvatarValidator
+  uploadAvatarValidator,
 };
