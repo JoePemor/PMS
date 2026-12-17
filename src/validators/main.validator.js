@@ -143,10 +143,7 @@ const createTaskValidator = () => {
       .bail()
       .trim(),
 
-    body("assignedTo")
-      .optional()
-      .isMongoId()
-      .withMessage("Invalid assignee ID"),
+    body("assignedTo").isMongoId().withMessage("Invalid assignee ID"),
 
     body("status")
       .optional()
