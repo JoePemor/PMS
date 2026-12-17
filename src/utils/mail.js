@@ -1,5 +1,5 @@
 import Mailgen from "mailgen";
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 
 /**
  * the data that the object {option: params of sendMail} should carry 
@@ -25,7 +25,14 @@ const sendMail = async (option) => {
   );
   const emailHtmlFormat = mailGenerator.generate(option.mailgenContent);
 
-  const resend = new Resend(process.env.RESEND_API_KEY);
+  const transporter = nodemailer.createTransport({
+    host: process.env.MAILTRAP_SMTP_HOST,
+    port: process.env.MAILTRAP_SMTP_PORT,
+    auth: {
+      user: process.env.MAILTRAP_SMTP_USERNAME,
+      pass: process.env.MAILTRAP_SMTP_PASSWORD,
+    },
+  });
 
   const mail = {
     from: "joelsonjesururoejuvweyerome@gmail.com",
@@ -35,14 +42,15 @@ const sendMail = async (option) => {
     html: emailHtmlFormat,
   };
 
-  const { data, error } = await resend.emails.send(mail);
-
-  if (error) {
-    console.error("Email delivery failed:", error);
-    return false;
+  try {
+    await transporter.sendMail(mail);
+    return true;
+  } catch (error) {
+    console.error(
+      "Email service failed siliently. Make sure that you have provided your MAILTRAP credentials in the .env file",
+    );
+    console.error("Error: ", error);
   }
-
-  return Boolean(data?.id);
 };
 
 const emailVerificationMailgenContent = (username, emailVerificationUrl) => {
