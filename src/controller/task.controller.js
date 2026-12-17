@@ -187,6 +187,19 @@ const CreateTask = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Project not found", []);
   }
 
+  const isProjectMember = await ProjectMember.findOne({
+    user: new mongoose.Types.ObjectId(assignedTo),
+    project: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!isProjectMember) {
+    throw new ApiError(
+      400,
+      "user being assignedTo must be a ProjectMember",
+      [],
+    );
+  }
+
   const task = await Task.create({
     title,
     description,
