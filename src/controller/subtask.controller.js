@@ -197,7 +197,7 @@ const getSubTask = asyncHandler(async (req, res) => {
 
 const updateSubTask = asyncHandler(async (req, res) => {
   const { projectId, taskId, subTaskId } = req.params;
-  const { isCompleted } = req.body;
+  const { isCompleted, completedBy } = req.body;
 
   const project = await Project.findById(projectId);
 
@@ -221,7 +221,7 @@ const updateSubTask = asyncHandler(async (req, res) => {
     },
     {
       $set: {
-        completedBy: new mongoose.Types.ObjectId(req.user?._id),
+        completedBy,
         isCompleted,
       },
     },

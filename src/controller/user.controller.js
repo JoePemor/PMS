@@ -327,7 +327,7 @@ const getUserProfile = asyncHandler(async (req, res) => {
 
 const getUserProfileByDetails = asyncHandler(async (req, res) => {
   const { userId } = req.params;
-  const { username, email } = req.body;
+  const { username, email, projectId } = req.body;
 
   if (!userId || !mongoose.isValidObjectId(userId)) {
     throw new ApiError(400, "invaild req data", []);
@@ -335,6 +335,24 @@ const getUserProfileByDetails = asyncHandler(async (req, res) => {
 
   if (!username || !email) {
     throw new ApiError(400, "user name or email address need", []);
+  }
+
+  const isRequestingUserAllowed = await ProjectMember.findOne({
+    user: new mongoose.Types.ObjectId(req.user?._id),
+    project: new mongoose.Types.ObjectId(projectId),
+  });
+
+  const isRequestedUserAllowed = await ProjectMember.findOne({
+    user: new mongoose.Types.ObjectId(req.user?._id),
+    project: new mongoose.Types.ObjectId(projectId),
+  });
+
+  if (!isRequestedUserAllowed || !isRequestingUserAllowed) {
+    throw new ApiError(
+      400,
+      "unauthorized access user can only view profile of people in same project",
+      [],
+    );
   }
 
   const userDetails = await User.aggregate([

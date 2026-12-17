@@ -311,10 +311,6 @@ const addMembersToProject = asyncHandler(async (req, res) => {
     throw new ApiError(404, "user not Found", []);
   }
 
-  if (role !== UserRoleEnum.MEMBER) {
-    throw new ApiError(404, "user can't be project admin or admin", []);
-  }
-
   const reqestingUser = await ProjectMember.findOne({
     user: new mongoose.Types.ObjectId(req.user?._id),
     project: new mongoose.Types.ObjectId(projectId),

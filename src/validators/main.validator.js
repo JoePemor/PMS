@@ -255,6 +255,8 @@ const updateSubTaskValidator = () => {
       .isBoolean()
       .withMessage("isCompleted must be a boolean"),
 
+    body("completedBy").optional().trim(),
+
     body().custom((value) => {
       if (value.title === undefined && value.isCompleted === undefined) {
         throw new Error("Provide at least one field to update");
@@ -397,6 +399,8 @@ const getUserByDetailValidator = () => {
       .withMessage("username must be a string")
       .trim()
       .optional(),
+
+    body("projectId").trim().notEmpty().withMessage("projectId is required"),
   ];
 };
 
