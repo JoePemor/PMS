@@ -325,7 +325,7 @@ const getUserProfile = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, { userDetails }, "user profile feteched"));
 });
 
-const getUserProfileById = asyncHandler(async (req, res) => {
+const getUserProfileByDetails = asyncHandler(async (req, res) => {
   const { userId } = req.params;
   const { username, email } = req.body;
 
@@ -490,5 +490,5 @@ export {
   updatebio,
   updateAge,
   getUserProfile,
-  getUserProfileById,
+  getUserProfileByDetails,
 };

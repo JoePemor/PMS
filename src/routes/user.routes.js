@@ -6,7 +6,7 @@ import {
   updatebio,
   updateAge,
   getUserProfile,
-  getUserProfileById,
+  getUserProfileByDetails,
 } from "../controller/user.controller.js";
 import { validateReq } from "../middleware/validator.middlewares.js";
 import { upload } from "../middleware/multer.middleware.js";
@@ -16,6 +16,7 @@ import {
   updateAgeValidator,
   editGenderValidator,
   uploadAvatarValidator,
+  getUserByDetailValidator,
 } from "../validators/main.validator.js";
 import { verifyJWT } from "../middleware/auth.middleware.js";
 
@@ -24,7 +25,9 @@ router.use(verifyJWT);
 
 router.route("/me").get(getUserProfile);
 
-router.route("/:userId").post(getUserProfileById);
+router
+  .route("/:userId")
+  .post(getUserByDetailValidator(), validateReq, getUserProfileByDetails);
 
 router
   .route("/avatar")
@@ -45,4 +48,4 @@ router.route("/age").patch(updateAgeValidator(), validateReq, updateAge);
 
 router.route("/gender").patch(editGenderValidator(), validateReq, editGender);
 
-export default router
+export default router;

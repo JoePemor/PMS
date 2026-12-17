@@ -269,18 +269,12 @@ const getProjects = asyncHandler(async (req, res) => {
 
 const getProjectById = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
-  const { name } = req.body;
 
   if (!mongoose.isValidObjectId(projectId)) {
     throw new ApiError(400, "invalid project credentials", []);
   }
 
-  const project = await Project.findOne({
-   $or : [
-    { _id: projectId,},
-    {name}
-   ]
-  });
+  const project = await Project.findById(projectId);
 
   if (!project) {
     throw new ApiError(404, "Project not Found", []);
@@ -299,7 +293,7 @@ const getProjectById = asyncHandler(async (req, res) => {
 
 const addMembersToProject = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
-  const { username, email, role } = req.body;
+  const { email, role } = req.body;
 
   if (!mongoose.isValidObjectId(projectId)) {
     throw new ApiError(400, "invalid project credentials", []);
@@ -311,12 +305,7 @@ const addMembersToProject = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Project not Found", []);
   }
 
-  const user = await User.findOne({
-    $or: [  
-      { email },
-      {username}
-    ]
-  });
+  const user = await User.findOne({ email });
 
   if (!user) {
     throw new ApiError(404, "user not Found", []);

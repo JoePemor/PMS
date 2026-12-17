@@ -99,12 +99,6 @@ const addMembersToProjectValidator = () => {
       .notEmpty()
       .withMessage("Email is required"),
 
-    body("username")
-      .isString()
-      .withMessage("username must be a string")
-      .trim()
-      .optional(),
-
     body("role")
       .optional()
       .isIn([UserRoleEnum.MEMBER])
@@ -389,6 +383,26 @@ const uploadAvatarValidator = () => {
   ];
 };
 
+const getUserByDetailValidator = () => {
+  return [
+    body("email")
+      .isString()
+      .withMessage("Email must be a string")
+      .trim()
+      .normalizeEmail()
+      .isEmail()
+      .withMessage("Please provide a valid email address")
+      .notEmpty()
+      .withMessage("Email is required"),
+
+    body("username")
+      .isString()
+      .withMessage("username must be a string")
+      .trim()
+      .optional(),
+  ];
+};
+
 export {
   userRegistrationValidator,
   userLoginValidator,
@@ -410,4 +424,5 @@ export {
   updateAgeValidator,
   editGenderValidator,
   uploadAvatarValidator,
+  getUserByDetailValidator,
 };
