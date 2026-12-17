@@ -1,4 +1,5 @@
 import { User } from "../model/user.model.js";
+import { ProjectMember } from "../model/projectmember.models.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { ApiResponse } from "../utils/api-response.js";
@@ -343,7 +344,7 @@ const getUserProfileByDetails = asyncHandler(async (req, res) => {
   });
 
   const isRequestedUserAllowed = await ProjectMember.findOne({
-    user: new mongoose.Types.ObjectId(req.user?._id),
+    user: new mongoose.Types.ObjectId(userId),
     project: new mongoose.Types.ObjectId(projectId),
   });
 

@@ -254,15 +254,6 @@ const updateSubTaskValidator = () => {
       .optional()
       .isBoolean()
       .withMessage("isCompleted must be a boolean"),
-
-    body("completedBy").optional().trim(),
-
-    body().custom((value) => {
-      if (value.title === undefined && value.isCompleted === undefined) {
-        throw new Error("Provide at least one field to update");
-      }
-      return true;
-    }),
   ];
 };
 
