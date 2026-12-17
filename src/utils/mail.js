@@ -1,5 +1,4 @@
 import Mailgen from "mailgen";
-import nodemailer from "nodemailer";
 import { Resend } from "resend";
 
 /**
@@ -36,15 +35,14 @@ const sendMail = async (option) => {
     html: emailHtmlFormat,
   };
 
-  try {
-    await resend.emails.send(mail);
-    return true;
-  } catch (error) {
-    console.error(
-      "Email service failed siliently. Make sure that you have provided your MAILTRAP credentials in the .env file",
-    );
-    console.error("Error: ", error);
+  const { data, error } = await resend.emails.send(mail);
+
+  if (error) {
+    console.error("Email delivery failed:", error);
+    return false;
   }
+
+  return Boolean(data?.id);
 };
 
 const emailVerificationMailgenContent = (username, emailVerificationUrl) => {
