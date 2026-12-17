@@ -259,14 +259,6 @@ const createSubTaskValidator = () => {
 
 const updateSubTaskValidator = () => {
   return [
-    body("title")
-      .optional()
-      .trim()
-      .notEmpty()
-      .withMessage("Title cannot be empty")
-      .isLength({ max: 150 })
-      .withMessage("Subtask title cannot exceed 150 characters"),
-
     body("isCompleted")
       .optional()
       .isBoolean()

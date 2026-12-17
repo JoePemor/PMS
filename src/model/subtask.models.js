@@ -21,6 +21,11 @@ const subTaskSchema = new Schema(
       ref: "User",
       required: true,
     },
+    completedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    }
   },
   {
     timestamps: true,

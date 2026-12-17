@@ -82,6 +82,24 @@ const getSubTaskById = asyncHandler(async (req, res) => {
     },
     {
       $lookup: {
+        from: "users",
+        localField: "completedBy",
+        foreignField: "_id",
+        as: "completedBy",
+        pipeline: [
+          {
+            $project: {
+              _id: 1,
+              avatar: 1,
+              username: 1,
+              email: 1,
+            },
+          },
+        ],
+      },
+    },
+    {
+      $lookup: {
         from: "tasks",
         localField: "task",
         foreignField: "_id",
@@ -179,7 +197,7 @@ const getSubTask = asyncHandler(async (req, res) => {
 
 const updateSubTask = asyncHandler(async (req, res) => {
   const { projectId, taskId, subTaskId } = req.params;
-  const { title, isCompleted } = req.body;
+  const { isCompleted } = req.body;
 
   const project = await Project.findById(projectId);
 
@@ -203,7 +221,7 @@ const updateSubTask = asyncHandler(async (req, res) => {
     },
     {
       $set: {
-        title,
+        completedBy: new mongoose.Types.ObjectId(req.user?._id),
         isCompleted,
       },
     },
