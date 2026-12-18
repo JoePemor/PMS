@@ -33,7 +33,7 @@ Details: [auth](../modules/auth.md).
 | # | Method | Full URL | Middleware → handler |
 | --- | --- | --- | --- |
 | 13 | GET | `/api/v1/user/me` | `verifyJWT → getUserProfile` |
-| 14 | GET | `/api/v1/user/:userId` | `verifyJWT → getUserProfileById` |
+| 14 | POST | `/api/v1/user/:userId` | `verifyJWT → getUserByDetailValidator → validateReq → getUserProfileByDetails` |
 | 15 | PATCH | `/api/v1/user/avatar` | `verifyJWT → upload.single("attachment") → uploadAvatarValidator → validateReq → uploadAvatar` |
 | 16 | PATCH | `/api/v1/user/username` | `verifyJWT → editUsernameValidator → validateReq → editUsername` |
 | 17 | PATCH | `/api/v1/user/bio` | `verifyJWT → updateBioValidator → validateReq → updatebio` |

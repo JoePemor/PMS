@@ -9,10 +9,10 @@ Profile read/update endpoints for the signed-in user, plus a profile lookup by i
 | Mount | `/api/v1/user` (singular; PRD says `/users`) |
 | Auth | `router.use(verifyJWT)` — every route needs a valid access token. **No `roleBaseAccess`** (the routes carry no `:projectId`) |
 | Dependencies | `User` model, `node:fs/promises`, multer |
-| Route order | `GET /me` is declared before `GET /:userId` so `/me` is not captured as an id |
+| Route order | `GET /me` and `POST /:userId` use different methods, so there is no collision; `PATCH /avatar` etc. never clash with `POST /:userId` |
 | Pattern | Each updater loads the user, assigns one field and `save({validateBeforeSave:false})` (schema validators are skipped; only the express-validator rules protect the data) |
 
-Routes use different HTTP methods for the writes (`PATCH`) vs reads (`GET`), so `PATCH /avatar` never collides with `GET /:userId`.
+Writes use `PATCH`; the by-details lookup is `POST /:userId`, which does not collide with the `PATCH` routes.
 
 ## Routes
 
@@ -29,17 +29,21 @@ All under `/api/v1/user`; source `routes/user.routes.js` → `controller/user.co
 | Errors | `404` if the aggregate is empty |
 | Edge cases | Returns **every task of every project** the user belongs to, each with assignee phone numbers and e-mail — unbounded payload and N-level lookups ([KI-23](../audit/known-issues.md#ki-23)). `projects` (array) and `project` (first element) are both returned. For a lightweight "who am I" use `GET /auth/current-user`; for project lists use `GET /projects` |
 
-### `GET /api/v1/user/:userId`
+### `POST /api/v1/user/:userId`
+
+> **History.** Revision 1: `GET /user/:userId` (id only). Revision 2: `POST`, matching id **or** e-mail **or** username. **Revision 3: a same-project check was added** (details below). The PRD already describes the `POST` form.
 
 | | |
 | --- | --- |
-| Handler | `getUserProfileById` |
-| Middleware | `verifyJWT → getUserProfileById` |
+| Handler | `getUserProfileByDetails` |
+| Middleware | `verifyJWT → getUserByDetailValidator() → validateReq → getUserProfileByDetails` |
 | Params | `userId` — must satisfy `mongoose.isValidObjectId` else `400 invaild req data` |
-| DB | Same aggregate as `/me` with `$match` on `userId` |
-| Success | `200` `data: { userDetails: [...] }`; **empty array with 200** if the id does not exist (no 404 here, unlike `/me`) |
-| Errors | `400` invalid id; `401` |
-| Edge cases | **Any authenticated user can read any user's e-mail, phone number, age, gender, bio and the complete project/task graph of every project that user belongs to**, including projects the caller is not a member of. The PRD requires "role-based access and privacy restrictions"; none exist ([KI-01](../audit/known-issues.md#ki-01), **Critical**) |
+| Body | `email` (**required**: string, trimmed, `normalizeEmail()`, valid e-mail), `projectId` (**required since revision 3**: `trim().notEmpty()` only — *not* checked to be an ObjectId), `username` (validator: optional string; the controller still requires it: `if (!username || !email)` → `400 user name or email address need`, so `username` is mandatory in practice) |
+| Authorization (new) | Two `ProjectMember.findOne` calls: the **caller** and the **`userId` from the URL** must both be members of `projectId`; otherwise `400 unauthorized access user can only view profile of people in same project` (a 400, not a 403) |
+| DB | After the checks: `User.aggregate`, `$match: { $or: [ {_id: userId}, {email}, {username} ] }`, then the same 5-level projection/lookup as `/me` |
+| Success | `200` `data: { userDetails: [...] }` — **every user matching any one of the three conditions** (up to three), each with phone, age, gender, bio and **all** their project memberships and tasks (not only the shared project); empty array if none match |
+| Errors | `400` invalid `userId` / missing `username` or `email` / not in the same project; `422` (e.g. missing `projectId`); `401`; **`500`** when `projectId` is not a valid ObjectId (`new ObjectId(<bad string>)` throws, no validator catches it) |
+| Edge cases | (1) **The new check is bypassable:** it authorizes only the `userId` in the URL, but the query still uses `$or` on `email`/`username`. A caller can put **their own id** in the URL, one of their projects in `projectId`, and **any victim's e-mail or username** in the body; both membership checks pass and the victim's full profile and project/task graph are returned ([KI-01](../audit/known-issues.md#ki-01), [KI-38](../audit/known-issues.md#ki-38)). (2) Even a legitimate colleague lookup returns the colleague's data from projects the caller does not share. (3) `$match` in an aggregate skips Mongoose casting: `username` is case-sensitive and `normalizeEmail()` can rewrite Gmail addresses, so some valid users are missed ([KI-20](../audit/known-issues.md#ki-20)). (4) Two extra DB round trips per call |
 
 ### `PATCH /api/v1/user/avatar`
 

@@ -67,15 +67,16 @@ Validator inventory:
 | Validator | Used by | Rules |
 | --- | --- | --- |
 | `userRegistrationValidator` | `POST /auth/register` | email (valid), phoneNumber (numeric, 10–15), username (3–30), password (≥ 8) |
-| `userLoginValidator` | `POST /auth/login` | email optional-but-valid, password non-empty |
+| `userLoginValidator` | `POST /auth/login` | email required and valid (**revision 2**), password non-empty |
 | `userForgotPasswordValidator` | `POST /auth/forgot-password` | email valid |
 | `userResetForgotPasswordValidator` | `POST /auth/reset-password/:resetToken` | `newPassword` non-empty (no length rule) |
 | `userChangeCurrentPasswordValidator` | `POST /auth/change-password` | `oldPassword`, `newPassword` non-empty (no length rule) |
 | `createProjectValidator` | `POST /projects` | `name` string non-empty; `description` optional string |
-| `addMembersToProjectValidator` | `POST /projects/:projectId/members` | `email` string/valid, **`normalizeEmail()`**; `role` optional, must equal `member` |
-| `createTaskValidator` / `updateTaskValidator` | task POST / PUT | allow-list `title, description, assignedTo, status`; update needs ≥ 1 field; `assignedTo` MongoId; `status` in enum |
+| `addMembersToProjectValidator` | `POST /projects/:projectId/members` | `email` string/valid, **`normalizeEmail()`**; `role` optional, must equal `member` (the revision-2 controller gate on `role` was removed in revision 3) |
+| `createTaskValidator` / `updateTaskValidator` | task POST / PUT | allow-list `title, description, assignedTo, status`; update needs ≥ 1 field; `assignedTo` MongoId — **required on create since revision 2**, still optional on update; `status` in enum |
 | `updateTaskStatusValidator` | task PATCH status | body has exactly one key, `status`, in enum |
-| `createSubTaskValidator` / `updateSubTaskValidator` | subtask POST / PUT | `title` ≤ 150; update: `title` and/or boolean `isCompleted`, ≥ 1 |
+| `createSubTaskValidator` / `updateSubTaskValidator` | subtask POST / PUT | `title` ≤ 150; update: boolean `isCompleted` only; since revision 3 no "at least one field" rule, so `{}` and `{ "title": … }` pass |
+| `getUserByDetailValidator` | `POST /user/:userId` | `email` string, trimmed, `normalizeEmail()`, valid; `username` optional string (the controller makes it mandatory); **`projectId` required (rev. 3), only `trim().notEmpty()` — not validated as an ObjectId** |
 | `createNoteValidator` / `updateNoteValidator` | note POST / PUT | `content` non-empty string; update allows only `content` |
 | `uploadAttachmentValidator` | attachment POST | `req.files` non-empty |
 | `uploadAvatarValidator` | `PATCH /user/avatar` | `req.file` present |

@@ -1,18 +1,18 @@
 # PRD comparison
 
-Source of requirements: `PRD.md` ("Project Camp Backend"). Classification: **Implemented**, **Partial**, **Not implemented**, **Different** (implemented differently), **Cannot be verified**. Evidence cites source files; nothing was executed.
+Source of requirements: `PRD.md` ("Project Camp Backend"), revision 2 (the PRD changed one line: the profile lookup is now `POST /:userId` "by ID and username or email"). Classification: **Implemented**, **Partial**, **Not implemented**, **Different** (implemented differently), **Cannot be verified**. Evidence cites source files; nothing was executed.
 
 ## Summary
 
 | Class | Count |
 | --- | --- |
-| Implemented | 51 |
-| Partial | 11 |
-| Different | 8 |
-| Not implemented | 1 (profile privacy restriction, row 53) |
+| Implemented | 52 |
+| Partial | 12 |
+| Different | 7 |
+| Not implemented | 0 |
 | Cannot be verified | 1 |
 
-72 numbered rows in total.
+72 numbered rows in total (revision 3).
 
 ## 3.1 Authentication & authorization
 
@@ -51,12 +51,12 @@ Source of requirements: `PRD.md` ("Project Camp Backend"). Classification: **Imp
 
 | # | Requirement | Class | Evidence |
 | --- | --- | --- | --- |
-| 19 | Create task (title, description, assignee) | Implemented | `CreateTask` (assignee unvalidated, [KI-17](known-issues.md#ki-17)) |
+| 19 | Create task (title, description, assignee) | Implemented | `CreateTask`; assignee required and membership-checked (rev. 2) ([KI-17](known-issues.md#ki-17)) |
 | 20 | List / get tasks | Implemented | `getTasks`, `getTaskById` |
 | 21 | Update task incl. status | Implemented | `updateTask` |
 | 22 | Delete task | Implemented | `deleteTask` |
 | 23 | Multiple file attachments on tasks | Implemented | see 3.8 |
-| 24 | Assign tasks to members | Partial | `assignedTo` accepted, but membership not checked and cannot be cleared |
+| 24 | Assign tasks to members | Partial | Create and update verify membership (rev. 2–3), but `PUT` fails when `assignedTo` is omitted ([KI-41](known-issues.md#ki-41)) and an assignee cannot be cleared |
 | 25 | Three-state status | Implemented | `TaskStatusEnum` |
 | 26 | Endpoint list: `PATCH …/status` "Admin/Project Admin" | Different | Route allows ALL roles but the controller restricts to the assignee ([KI-18](known-issues.md#ki-18)) |
 | 27 | Matrix: Create/Update/Delete tasks — Admin + Project Admin; Member ✗ | Implemented | `roleBaseAccess([ADMIN, PROJECT_ADMIN])` |
@@ -68,7 +68,7 @@ Source of requirements: `PRD.md` ("Project Camp Backend"). Classification: **Imp
 | 28 | Create subtask (Admin/PA) | Implemented | `createSubTask` |
 | 29 | Update subtask details and completion | Implemented | `updateSubTask` |
 | 30 | Members may mark subtasks complete | Implemented | route allows ALL on PUT |
-| 31 | …but only status, not other edits (matrix "Update Subtask Status") | Different | Members can also change the title ([KI-19](known-issues.md#ki-19)) |
+| 31 | …but only status, not other edits (matrix "Update Subtask Status") | Implemented | Rev. 2: `updateSubTask` applies only `isCompleted` (+ `completedBy`); resolved [KI-19](known-issues.md#ki-19), see [KI-39](known-issues.md#ki-39) |
 | 32 | Delete subtask (Admin/PA) | Implemented | `deleteSubTask` |
 | 33 | Subtask details / list | Implemented | `getSubTaskById`, `getSubTask` |
 
@@ -110,7 +110,7 @@ Source of requirements: `PRD.md` ("Project Camp Backend"). Classification: **Imp
 | 50 | Update avatar | Partial | File saved, but `avatar.url` never updated and a server path is returned ([KI-06](known-issues.md#ki-06)) |
 | 51 | Update username, bio, age | Implemented | `editUsername`, `updatebio`, `updateAge` (+ `gender`, not in PRD list) |
 | 52 | Own profile | Implemented | `GET /user/me` |
-| 53 | Another user's profile "subject to role-based access and privacy restrictions" | Not implemented (restriction) | `getUserProfileById` has no restriction ([KI-01](known-issues.md#ki-01)) |
+| 53 | Another user's profile "subject to role-based access and privacy restrictions" | Partial | Rev. 3 requires `projectId` and same-project membership for the caller and the URL `userId`, but the `$or` on e-mail/username lets any user be fetched ([KI-01](known-issues.md#ki-01), [KI-38](known-issues.md#ki-38), [KI-42](known-issues.md#ki-42)) |
 | 54 | "User Projects: view all projects the user belongs to" | Implemented | `GET /projects` (and nested in `/user/me`) |
 
 ## 4. Technical specification
@@ -119,7 +119,7 @@ Source of requirements: `PRD.md` ("Project Camp Backend"). Classification: **Imp
 | --- | --- | --- | --- |
 | 55 | Auth routes as listed | Different | `GET /auth/resend-email-verification` is **GET** in code, listed as POST in the PRD; all other paths/methods match |
 | 56 | Project, task, subtask, attachment, note, health routes as listed | Implemented | Matches `routes/*.js` |
-| 57 | User routes at `/api/v1/users/` | Different | Mounted at `/api/v1/user` (singular); the avatar route also requires multipart field `attachment` |
+| 57 | User routes at `/api/v1/users/` | Different | Mounted at `/api/v1/user` (singular); the avatar route also requires multipart field `attachment`. The PRD's `POST /:userId` now matches the code's method (rev. 2) |
 | 58 | Permission matrix rows not already mentioned (View tasks all; View notes all; Manage members Admin) | Implemented | role arrays in routes |
 
 ## 5. Security features

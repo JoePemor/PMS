@@ -2,13 +2,13 @@
 
 ## Boot sequence
 
-`src/index.js`:
+`src/index.js` (revision 2 layout):
 
-1. `import dotenv`, `import app from './app.js'`, `import connectDb`, `import dns`.
-2. **ES-module import hoisting:** `app.js` (and everything it imports) is evaluated *before* the body of `index.js` runs.
-3. `dns.setServers(['8.8.8.8','8.8.4.4'])` — forces Google public DNS for all Node DNS lookups.
-4. `dotenv.config({ path: './.env' })` — loads `.env` relative to the **current working directory**.
-5. `port = process.env.APP_PORT || 3000`.
+1. Source order: `import dotenv`, `dotenv.config({ path: './.env' })`, then `import app`, `import connectDb`, `import dns` appear **below** the `config()` call.
+2. **ES-module import hoisting still applies:** every `import` is resolved and evaluated *before* the module body runs, wherever the statement is written. So `app.js` (and everything it imports) is still evaluated **before** `dotenv.config()` executes. The revision-2 reordering is therefore cosmetic (verified with a minimal two-file Node experiment: the imported module saw the variable unset, and the importer's body ran afterwards).
+3. `dotenv.config({ path: './.env' })` runs — loads `.env` relative to the **current working directory**.
+4. `port = process.env.APP_PORT || 3000`.
+5. `dns.setServers(['8.8.8.8','8.8.4.4'])` — forces Google public DNS for all Node DNS lookups (moved after the imports; still before `connectDb()`).
 6. `connectDb()` → `mongoose.connect(process.env.MONGO_URI)`. On failure `dbConnector.js` logs and calls `process.exit(1)` itself, so the `.catch` in `index.js` is unreachable for connection errors.
 7. `app.listen(port)`.
 
@@ -17,15 +17,15 @@ sequenceDiagram
   participant Node
   participant app.js
   participant index.js
-  Node->>app.js: evaluate (imports routers, models, utils)
-  Note over app.js: cors({origin: process.env.CORS_ORIGIN || localhost:5173}) is evaluated HERE
+  Node->>app.js: evaluate FIRST (hoisted import: routers, models, utils)
+  Note over app.js: cors({origin: process.env.CORS_ORIGIN || localhost:5173}) is evaluated HERE, before .env is loaded
   Node->>index.js: run body
-  index.js->>index.js: dns.setServers, dotenv.config()
+  index.js->>index.js: dotenv.config(), dns.setServers
   index.js->>MongoDB: mongoose.connect
   index.js->>Node: app.listen(port)
 ```
 
-**Consequence:** values that `app.js` reads at import time (only `CORS_ORIGIN`) see the environment *before* `.env` is loaded, so `CORS_ORIGIN` set only in `.env` is ignored and the fallback `http://localhost:5173` is used ([KI-27](../audit/known-issues.md#ki-27)). Every other `process.env` read happens inside functions at request time and is unaffected.
+**Consequence:** values that `app.js` reads at import time (only `CORS_ORIGIN`) see the environment *before* `.env` is loaded, so `CORS_ORIGIN` set only in `.env` is ignored and the fallback `http://localhost:5173` is used ([KI-27](../audit/known-issues.md#ki-27), still open in revision 2). Every other `process.env` read happens inside functions at request time and is unaffected.
 
 ## Global middleware (registration order in `app.js`)
 
@@ -68,7 +68,7 @@ Where an error is thrown, **no custom handler formats it** — see [error handli
 | --- | --- |
 | Global | JSON parsed (17 KB cap), cookies parsed, CORS headers set |
 | Router | `auth.routes.js`: `userLoginValidator() → validateReq → loginUser` (no `verifyJWT`) |
-| Validator | `email` optional but must be a valid email if present; `password` non-empty. Failures → `ApiError(422, "User details invalid", [{field: msg}])` |
+| Validator | `email` required and a valid e-mail (was optional before revision 2); `password` non-empty. Failures → `ApiError(422, "User details invalid", [{field: msg}])` |
 | Controller | `loginUser`: requires `email` and `password` (else 400) → `User.findOne({email})` (404 if none) → `bcrypt.compare` (400 `invalid credential`) |
 | Tokens | `generateRefreshAndAccessToken`: reloads user, signs access + refresh JWT, stores `sha256(refreshToken)` in `user.refreshToken` (overwrites any previous session) |
 | DB | 3 reads, 1 write: `findOne`, `findById`, `save`, `findById(...).select(...)` |

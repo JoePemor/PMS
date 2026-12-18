@@ -13,7 +13,7 @@ Maintainability issues that are not security or functional defects. Where a defe
 
 ## Duplication
 
-- The 5-level user aggregation is copy-pasted between `getUserProfile` and `getUserProfileById` (~140 lines each).
+- The 5-level user aggregation is copy-pasted between `getUserProfile` and `getUserProfileByDetails` (~140 lines each).
 - Repeated "load project → load task → load child" preamble in every subtask and attachment handler.
 - Repeated `.select("-password -refreshToken -emailVerificationExpiry -emailVerificationToken")` in 9 places instead of `select:false` or a serializer.
 - The user-lookup `$project` stages (`_id avatar email username phoneNumber …`) are repeated ~15 times.
@@ -36,6 +36,8 @@ Maintainability issues that are not security or functional defects. Where a defe
 - Unused imports: `TaskStatuses` in `note.controller.js` and `subtask.controller.js`.
 - `role` destructured and unused in `registerUser`.
 - `.catch` in `index.js` after a `connectDb` that already exits the process.
+- `resend` dependency declared but never imported (revision 2); `src/db/.gitkeep` holds free-form planning notes rather than being an empty placeholder.
+- `email` and `username` now both carry `unique` + `index: true`.
 - Commented-out `healthChecker` implementation; explanatory comments at file ends.
 - Duplicate `username` index declaration.
 - `avatar.url` is defined and returned but never written after creation.

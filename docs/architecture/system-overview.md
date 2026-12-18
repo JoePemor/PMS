@@ -10,7 +10,7 @@
 | Auth | `jsonwebtoken` (access + refresh JWT), `bcrypt` (cost 10), cookies via `cookie-parser` | `model/user.model.js`, `middleware/auth.middleware.js` |
 | Validation | `express-validator` | `validators/main.validator.js` |
 | Uploads | `multer` disk storage | `middleware/multer.middleware.js` |
-| Mail | `nodemailer` + `mailgen` (SMTP env vars are named `MAILTRAP_*`) | `utils/mail.js` |
+| Mail | `nodemailer` + `mailgen` (SMTP env vars are named `MAILTRAP_*`). `resend` is declared in `package.json` (revision 2) but unused | `utils/mail.js` |
 | Tests | `vitest`, `supertest`, `mongodb-memory-server` declared, **no test files exist** | `package.json` |
 
 ## Layout

@@ -99,11 +99,11 @@ Source: `routes/project.routes.js` → `controller/project.controller.js`.
 | --- | --- |
 | Handler | `addMembersToProject` |
 | Middleware | `verifyJWT → roleBaseAccess([ADMIN]) → addMembersToProjectValidator() → validateReq → addMembersToProject` |
-| Body | `email` (valid; passed through **`normalizeEmail()`**), `role` (optional; the only allowed value is `member`) |
+| Body | `email` (valid; passed through **`normalizeEmail()`**), `role` (optional; the only allowed value is `member`). *History: revision 2 added a controller check that rejected any `role !== "member"` (including an omitted role) with 404; **revision 3 removed it** — the validator is the only role rule again* |
 | DB | `Project.findById`; `User.findOne({email})`; `ProjectMember.findOne` (redundant); `ProjectMember.findOneAndUpdate({user, project}, {user, project, role}, {upsert:true, new:true})` |
 | Success | `200` (not 201) `data: {}`, message `"projects member added at <date>"` — the new membership is **not** returned |
 | Errors | `404 Project not Found` / `404 user not Found`; `400/422`; `401/403` |
-| Edge cases | (1) `normalizeEmail()` strips dots and `+tags` from Gmail addresses, so a user stored as `a.b@gmail.com` is searched as `ab@gmail.com` and not found ([KI-20](../audit/known-issues.md#ki-20)). (2) It is an **upsert**: adding an existing member with `role: "member"` **demotes** them — including the caller themself if they are the only admin ([KI-07](../audit/known-issues.md#ki-07)). (3) With `role` omitted the update leaves an existing role alone and a new member gets the default `member`. (4) `project_admin` cannot be assigned here; use the role-update route. (5) The 404 for unknown e-mails lets admins probe which e-mails are registered. (6) No unique index → concurrent adds can duplicate ([KI-08](../audit/known-issues.md#ki-08)) |
+| Edge cases | (1) `normalizeEmail()` strips dots and `+tags` from Gmail addresses, so a user stored as `a.b@gmail.com` is searched as `ab@gmail.com` and not found ([KI-20](../audit/known-issues.md#ki-20)). (2) It is an **upsert**: adding an existing member with `role: "member"` **demotes** them — including the caller themself if they are the only admin ([KI-07](../audit/known-issues.md#ki-07)). (3) With `role` omitted the update leaves an existing role alone and a new member gets the default `member` (undefined keys are dropped). (4) `project_admin`/`admin` cannot be assigned here (validator); use the role-update route. (5) The 404 for unknown e-mails lets admins probe which e-mails are registered. (6) No unique index → concurrent adds can duplicate ([KI-08](../audit/known-issues.md#ki-08)) |
 
 ### `PUT /api/v1/projects/:projectId/members/:userId`
 

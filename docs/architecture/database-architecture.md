@@ -54,7 +54,7 @@ All schemas use `timestamps: true` (`createdAt`, `updatedAt`). Mongoose adds `__
 | `generateRefreshToken()` | `jwt.sign({_id}, REFRESH_TOKEN_SECRET, {expiresIn: REFRESH_TOKEN_EXPIRY})` |
 | `generateTemporaryToken()` | 27 random bytes → 54-char hex `unHashedToken`; `hashedToken = sha256(unHashed)`; `tokenExpiry = Date.now() + 20 min` |
 
-**Indexes:** `email` unique, `username` unique (declared twice: `unique` and `index:true`, which can trigger a Mongoose duplicate-index warning), `phoneNumber` unique (not sparse — two users without a phone would collide, harmless today only because the registration validator requires a phone).
+**Indexes:** `email` unique **and `index: true` (added in revision 2)** and `username` unique + `index:true` — both are now declared twice (`unique` and `index`), which can trigger Mongoose duplicate-index warnings, `phoneNumber` unique (not sparse — two users without a phone would collide, harmless today only because the registration validator requires a phone).
 
 ### Project (`model/project.models.js`)
 
@@ -80,7 +80,7 @@ All schemas use `timestamps: true` (`createdAt`, `updatedAt`). Mongoose adds `__
 
 ### SubTask (`model/subtask.models.js`)
 
-`title` (String, req, trim), `task` (→ Task, req), `isCompleted` (Boolean, default `false`), `createdBy` (→ User, req). No indexes.
+`title` (String, req, trim), `task` (→ Task, req), `isCompleted` (Boolean, default `false`), `createdBy` (→ User, req), **`completedBy` (→ User, optional; added in revision 2 — set when a subtask is completed, never cleared on re-open)**. No indexes.
 
 ### Note (`model/note.models.js`)
 
@@ -106,9 +106,9 @@ All schemas use `timestamps: true` (`createdAt`, `updatedAt`). Mongoose adds `__
 | `project.controller.getProjects` | `projectmembers` | `$match user` → `$lookup projects` (with nested `$lookup projectmembers` + `$size`) → `$unwind` → `$project` | Returns each membership with `role` and `projects` object incl. `members` count |
 | `project.controller.getProjectMembers` | `projectmembers` | `$match project` → `$lookup users` (email, username, avatar, **`_id: 0`**) | Omits user ids ([KI-21](../audit/known-issues.md#ki-21)) |
 | `task.controller.getTaskById` | `tasks` | `$lookup` assignedTo, assignedBy, subtasks(+createdBy), attachments(+uploadedBy) | Attachments are **not** projected, so `storagePath` leaks ([KI-06](../audit/known-issues.md#ki-06)) |
-| `subtask.controller.getSubTaskById` | `subtasks` | `$lookup` createdBy, task (+assignedBy/assignedTo) | |
+| `subtask.controller.getSubTaskById` | `subtasks` | `$lookup` createdBy, **completedBy (array, not unwrapped)**, task (+assignedBy/assignedTo) | |
 | `note.controller.getNoteById` | `notes` | `$lookup` createdBy, project (+members +users) | Returns the project's full member list inside a note |
-| `user.controller.getUserProfile` / `getUserProfileById` | `users` | 5-level nested `$lookup`: memberships → projects → (createdBy, tasks → assignedBy/assignedTo) | Unbounded; identical pipeline copy-pasted ([KI-01](../audit/known-issues.md#ki-01), [KI-23](../audit/known-issues.md#ki-23)) |
+| `user.controller.getUserProfile` / `getUserProfileByDetails` | `users` | (by-details: `$match` with `$or` on `_id`, `email`, `username`) 5-level nested `$lookup`: memberships → projects → (createdBy, tasks → assignedBy/assignedTo) | Unbounded; identical pipeline copy-pasted ([KI-01](../audit/known-issues.md#ki-01), [KI-23](../audit/known-issues.md#ki-23)) |
 
 Aggregations return **arrays**; several controllers send the array under a singular key (`task`, `subTask`, `note`) — see the [response-shape cheat sheet](../api/endpoint-reference.md#response-shape-cheat-sheet).
 

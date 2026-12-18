@@ -79,10 +79,10 @@ Common: all return the standard envelope `{statusCode, data, message, success}` 
 | Handler | `loginUser` |
 | Auth | none |
 | Middleware | `userLoginValidator() → validateReq → loginUser` |
-| Body | `email` (required by the controller although the validator marks it optional), `password`. Login by username or phone is **not** supported |
+| Body | `email` and `password`, both required (since revision 2 the validator no longer marks `email` optional, so a missing e-mail is a `422`; the controller keeps its own `400` check). Login by username or phone is **not** supported |
 | Logic / DB | `findOne({email})` → `bcrypt.compare` → `generateRefreshAndAccessToken` (`findById`, `save` with `validateBeforeSave:false`) → `findById(...).select(...)` |
 | Success | `200` `data: { user }`; cookies `accessToken`, `refreshToken` |
-| Errors | `400` missing email/password; `404 user not found or does not exits`; `400 invalid credential` (wrong password); `422` |
+| Errors | `400` (controller fallback, now mostly unreachable); `404 user not found or does not exits`; `400 invalid credential` (wrong password); `422` |
 | Edge cases | Different status for unknown e-mail (404) vs wrong password (400) reveals which e-mails exist ([KI-11](../audit/known-issues.md#ki-11)); no `isEmailVerified` check; no lockout/rate limit ([KI-04](../audit/known-issues.md#ki-04)); invalidates the user's previous session |
 
 ### `POST /api/v1/auth/logout`

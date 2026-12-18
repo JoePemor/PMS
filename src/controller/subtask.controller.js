@@ -214,17 +214,16 @@ const updateSubTask = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Task not found in this project", []);
   }
 
+  const update = isCompleted
+    ? { $set: { isCompleted: true, completedBy: req.user._id } }
+    : { $set: { isCompleted: false }, $unset: { completedBy: 1 } };
+
   const subTask = await SubTask.findOneAndUpdate(
     {
       _id: new mongoose.Types.ObjectId(subTaskId),
       task: new mongoose.Types.ObjectId(taskId),
     },
-    {
-      $set: {
-        completedBy: isCompleted ? req.user?._id : undefined,
-        isCompleted,
-      },
-    },
+    update,
     { new: true },
   );
 

@@ -33,11 +33,11 @@ Status values: `todo`, `in_progress`, `done` (no transition rules).
 | --- | --- |
 | Handler | `CreateTask` |
 | Middleware | `verifyJWT → roleBaseAccess([ADMIN, PROJECT_ADMIN]) → createTaskValidator() → validateReq → CreateTask` |
-| Body | **Allow-list** `title` (required, string), `description?`, `assignedTo?` (MongoId), `status?` (enum). Any other key → `422 Unexpected fields: …` |
-| DB | `Project.findById`; `Task.create({..., project, assignedTo?, assignedBy: req.user._id})` |
+| Body | **Allow-list** `title` (required, string), `description?`, **`assignedTo` (required since revision 2, MongoId; membership checked)**, `status?` (enum). Any other key → `422 Unexpected fields: …` |
+| DB | `Project.findById`; **`ProjectMember.findOne({user: assignedTo, project})` — `400 user being assignedTo must be a ProjectMember` if absent (new)**; `Task.create({..., project, assignedTo, assignedBy: req.user._id})` |
 | Success | `201` `data: { task }` |
 | Errors | `400/422/401/403/404` |
-| Edge cases | `assignedTo` is **not** checked to exist or to be a project member; a non-member assignee can never update the status (they fail `roleBaseAccess`) ([KI-17](../audit/known-issues.md#ki-17)) |
+| Edge cases | Assignee membership is verified on create. A task can no longer be created unassigned (the PRD lists the assignee as part of creation but the model still allows none). `PUT` now checks membership too (revision 3) but breaks when `assignedTo` is omitted ([KI-17](../audit/known-issues.md#ki-17), [KI-41](../audit/known-issues.md#ki-41)) |
 
 ### `GET /api/v1/tasks/:projectId/t/:taskId`
 
@@ -56,11 +56,11 @@ Status values: `todo`, `in_progress`, `done` (no transition rules).
 | --- | --- |
 | Handler | `updateTask` |
 | Middleware | `verifyJWT → roleBaseAccess([ADMIN, PROJECT_ADMIN]) → updateTaskValidator() → validateReq → updateTask` |
-| Body | At least one of `title`, `description`, `assignedTo`, `status`; same allow-list as create |
-| DB | `Project.findById`; `Task.findOneAndUpdate({_id, project}, {$set:{title, description, status, project, assignedTo?}}, {new:true})` — `undefined` keys are dropped by Mongoose |
+| Body | At least one of `title`, `description`, `assignedTo`, `status`; same allow-list as create. `assignedTo` is still **optional** in the validator |
+| DB | `Project.findById`; **new in revision 3:** `ProjectMember.findOne({user: new ObjectId(assignedTo), project})` → `400 user being assignedTo must be a ProjectMember` if absent; then `Task.findOneAndUpdate({_id, project}, {$set:{title, description, status, project, assignedTo?}}, {new:true})` — `undefined` keys are dropped by Mongoose |
 | Success | `200` `data: { task }` |
-| Errors | `400/422/401/403/404` |
-| Edge cases | **Cannot un-assign** (sending `assignedTo: null` fails the MongoId validator; omitting it leaves it unchanged); assignee not validated; `assignedBy` is not updated on re-assignment; despite its name it is a partial update (PUT semantics are PATCH-like) |
+| Errors | `400/422/401/403/404`; **`400 user being assignedTo must be a ProjectMember` for any update that omits `assignedTo`** (see below) |
+| Edge cases | **Regression ([KI-41](../audit/known-issues.md#ki-41)):** the membership lookup runs even when `assignedTo` is not in the body. `new mongoose.Types.ObjectId(undefined)` generates a *new random id* (bson behaviour, not executed), which is never a member, so a title-only, description-only or status-only `PUT` is rejected with 400. Clients must resend the current `assignedTo` on every update. **Still cannot un-assign** (`null` fails the MongoId validator); `assignedBy` is not updated on re-assignment; despite its name it is a partial update |
 
 ### `DELETE /api/v1/tasks/:projectId/t/:taskId`
 
@@ -87,4 +87,4 @@ Status values: `todo`, `in_progress`, `done` (no transition rules).
 
 ## Open items
 
-[KI-17](../audit/known-issues.md#ki-17), [KI-18](../audit/known-issues.md#ki-18), [KI-22](../audit/known-issues.md#ki-22), [KI-23](../audit/known-issues.md#ki-23), [KI-06](../audit/known-issues.md#ki-06).
+[KI-17](../audit/known-issues.md#ki-17), [KI-41](../audit/known-issues.md#ki-41), [KI-18](../audit/known-issues.md#ki-18), [KI-22](../audit/known-issues.md#ki-22), [KI-23](../audit/known-issues.md#ki-23), [KI-06](../audit/known-issues.md#ki-06).

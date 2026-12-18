@@ -8,7 +8,7 @@ There is no `.env.example` and no central config module; `process.env` is read d
 | --- | --- | --- | --- |
 | `MONGO_URI` | `db/dbConnector.js` | MongoDB connection string | connect fails → process exits |
 | `APP_PORT` | `index.js` | HTTP port | defaults to `3000` (the manual test file uses 8000) |
-| `CORS_ORIGIN` | `app.js` (import time) | Allowed browser origin | falls back to `http://localhost:5173`; ignored if set only in `.env` ([KI-27](../audit/known-issues.md#ki-27)) |
+| `CORS_ORIGIN` | `app.js` (import time) | Allowed browser origin | falls back to `http://localhost:5173`; ignored if set only in `.env`, **even after the revision-2 reorder in `index.js`** because imports are hoisted ([KI-27](../audit/known-issues.md#ki-27)) |
 | `ACCESS_TOKEN_SECRET` | `user.model.js`, `auth.middleware.js` | HS256 secret for access JWT | `jwt.sign/verify` throws → login 500 / all protected routes 401 |
 | `ACCESS_TOKEN_EXPIRY` | `user.model.js` | Access token lifetime (e.g. `15m`) | passing `expiresIn: undefined` to `jwt.sign` is not verified here (it may throw or issue a token without expiry); always set it |
 | `REFRESH_TOKEN_SECRET` | `user.model.js`, `auth.controller.js` | Refresh JWT secret | refresh/login fail |
@@ -16,6 +16,8 @@ There is no `.env.example` and no central config module; `process.env` is read d
 | `FORGET_PASSWORD_REDIRECT_URL` | `auth.controller.js` | Frontend base URL for the reset link | link becomes `undefined/<token>` |
 | `STORAGE_PATH` | `attachment.controller.js`, `user.controller.js` | Base directory used to build stored file paths | `path.join(undefined, …)` throws → upload requests fail with 500 *after* the file was written |
 | `MAILTRAP_SMTP_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | `utils/mail.js` | SMTP transport | e-mail silently fails |
+
+The `resend` package is listed in `dependencies` since revision 2 but is **not imported anywhere** in `src/` (mail still goes through nodemailer); no `RESEND_*` variable is read.
 
 `NODE_ENV` is not read by the application code (but it changes Express's error output; see [error handling](error-handling.md#there-is-no-error-handling-middleware)).
 

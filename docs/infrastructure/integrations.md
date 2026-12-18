@@ -3,7 +3,7 @@
 ## MongoDB
 
 - `db/dbConnector.js`: `mongoose.connect(process.env.MONGO_URI)`, no options; failure logs and `process.exit(1)`.
-- `index.js` overrides DNS servers to `8.8.8.8` / `8.8.4.4` before connecting. This is commonly done to make `mongodb+srv://` (SRV record) lookups work; the connection string type is not visible in the code, so that purpose is *unverified*. Side effect: the override applies to **all** Node DNS resolution, including SMTP host lookup.
+- `index.js` overrides DNS servers to `8.8.8.8` / `8.8.4.4` before connecting (after the imports in revision 2). This is commonly done to make `mongodb+srv://` (SRV record) lookups work; the connection string type is not visible in the code, so that purpose is *unverified*. Side effect: the override applies to **all** Node DNS resolution, including SMTP host lookup.
 - Multi-document **transactions** are used by `deleteProject` and `deleteTask` and require a replica set / Atlas cluster. On a standalone `mongod` those two endpoints fail ([KI-24](../audit/known-issues.md#ki-24)).
 - No connection event handlers, retry, pool tuning or graceful shutdown.
 
