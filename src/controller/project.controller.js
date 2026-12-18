@@ -378,7 +378,7 @@ const getProjectMembers = asyncHandler(async (req, res) => {
               email: 1,
               username: 1,
               avatar: 1,
-              _id: 0,
+              _id: 1,
             },
           },
         ],
