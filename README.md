@@ -1,4 +1,4 @@
-content://com.android.externalstorage.documents/document/primary%3APMS-docs-rev3%2FPMS-docs%2FREADME.md# PMS (Project Camp) Backend
+# PMS (Project Camp) Backend
 
 REST API for collaborative project management: accounts with JWT-cookie authentication, projects with per-project roles, tasks, subtasks, notes, file attachments and user profiles.
 
