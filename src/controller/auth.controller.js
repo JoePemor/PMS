@@ -65,7 +65,7 @@ const registerUser = asyncHandler(async (req, res) => {
     subject: "Hello from Project Manager",
     mailgenContent: emailVerificationMailgenContent(
       username,
-      `${req.protocol}://${req.get("host")}/api/v1/auth/verify-email/${unHashedToken}`,
+      `${process.env.EMAIL_VERIFICATION_REDIRECT_URL}/${unHashedToken}`,
     ),
   });
 
@@ -227,7 +227,7 @@ const resendVerificationEmail = asyncHandler(async (req, res) => {
     subject: "Hello from Project Manager",
     mailgenContent: emailVerificationMailgenContent(
       user?.username,
-      `${req.protocol}://${req.get("host")}/api/v1/auth/verify-email/${unHashedToken}`,
+      `${process.env.EMAIL_VERIFICATION_REDIRECT_URL}/${unHashedToken}`,
     ),
   });
 
