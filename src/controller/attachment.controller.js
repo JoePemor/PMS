@@ -57,12 +57,10 @@ const addAttachment = asyncHandler(async (req, res) => {
 
   const attachments = await Attachment.insertMany(attachmentData);
 
-  const filterAttachment = attachments.map(
-    (attachment) => {
-      const { storagePath, ...safeAttachment } = attachment.toObject();
-      return safeAttachment
-    }
-  );
+  const filterAttachment = attachments.map((attachment) => {
+    const { storagePath, ...safeAttachment } = attachment.toObject();
+    return safeAttachment;
+  });
 
   return res
     .status(201)
@@ -284,8 +282,14 @@ const deleteAttachmentById = asyncHandler(async (req, res) => {
   try {
     await fs.unlink(path.resolve(attachment.storagePath));
   } catch (error) {
-    console.error("Error deleting attachment file:", error);
-    throw new ApiError(500, "Error deleting attachment file", []);
+    if (error.code !== "ENOENT") {
+      console.error(
+        "Error deleting attachment file:",
+        error.code,
+        attachment.storagePath,
+      );
+      throw new ApiError(500, "Error deleting attachment file", []);
+    }
   }
 
   await Attachment.deleteOne({ _id: attachment._id });
