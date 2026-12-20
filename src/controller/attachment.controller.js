@@ -45,12 +45,7 @@ const addAttachment = asyncHandler(async (req, res) => {
     uploadedBy: new mongoose.Types.ObjectId(req.user._id),
     storageKey: file.filename,
     originalName: file.originalname,
-    storagePath: path.join(
-      process.env.STORAGE_PATH,
-      "public",
-      "images",
-      file.filename,
-    ),
+    storagePath: path.join("public", "images", file.filename),
     mimeType: file.mimetype,
     size: file.size,
   }));

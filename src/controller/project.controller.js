@@ -478,6 +478,19 @@ const updateMemberRole = asyncHandler(async (req, res) => {
     throw new ApiError(400, "User can't make request", []);
   }
 
+  const mainAdmin = await Project.findById(projectId).populate(
+    "createdBy",
+    "username _id",
+  );
+
+  if (!mainAdmin) {
+    throw new ApiError(404, "project not found", []);
+  }
+
+  if (mainAdmin.createdBy?._id.equals(userId)) {
+    throw new ApiError(400, "User role cannot be changed ", []);
+  }
+
   const updatedMember = await ProjectMember.findByIdAndUpdate(
     projectMember._id,
     { role: newRole },
