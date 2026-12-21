@@ -274,7 +274,9 @@ owledged":true,"deletedCount":1},"deletedNotes":{"acknowledged":true,"deletedCou
  15:29:40 GMT+0100 (West Africa Time)","success":true}
 ```
 
-**test for Post projects/:projectId/members**
+## projectMembers Controllers
+
+**test for Post projectmember/:projectId/members**
 
 ```cmd
 curl -i -b cookies.txt -X POST "http://localhost:8000/api/v1/projects/6b01d1ae135e26f8ee7dd418/members" -H "Content-Type: application/json" -d '{"email":"member@example.com"}'
