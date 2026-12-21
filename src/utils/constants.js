@@ -1,24 +1,24 @@
 export const UserRoleEnum = {
-  ADMIN: 'admin',
-  PROJECT_ADMIN: 'project_admin',
-  MEMBER: 'member',
+  ADMIN: "admin",
+  PROJECT_ADMIN: "project_admin",
+  MEMBER: "member",
 };
 
 export const UserRoles = Object.values(UserRoleEnum);
 
 export const TaskStatusEnum = {
-  TODO: 'todo',
-  IN_PROGRESS: 'in_progress',
-  DONE: 'done',
+  TODO: "todo",
+  IN_PROGRESS: "in_progress",
+  DONE: "done",
 };
 
 export const TaskStatuses = Object.values(TaskStatusEnum);
 
 export const genderEnum = {
-  MALE: 'male',
-  FEMALE: 'female',
-  OTHER: 'other',
-}
+  MALE: "male",
+  FEMALE: "female",
+  OTHER: "other",
+};
 
 export const genderValues = Object.values(genderEnum);
 
@@ -33,4 +33,15 @@ export const AllowedFileTypesEnum = {
   CSV: "text/csv",
 };
 
-export const AllowedFileTypes = Object.values(AllowedFileTypesEnum); 
+export const AllowedFileTypes = Object.values(AllowedFileTypesEnum);
+
+export const chatPatternEnums = {
+  whatsApp:
+    /^https?:\/\/(?:www\.)?(?:(?:api\.)?whatsapp\.com\/(?:send|channel\/[\w-]+)|wa\.me\/[\w+?=&-]+|chat\.whatsapp\.com\/[A-Za-z0-9]{20,24})\/?(?:\?.*)?$/i,
+  telegram:
+    /^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)\/(?:joinchat\/)?[\w+\/-]+\/?(?:\?.*)?$/i,
+  snapchat:
+    /^https?:\/\/(?:www\.)?snapchat\.com\/(?:add|t|p)\/[\w.-]+\/?(?:\?.*)?$/i,
+};
+
+export const chatPattern = Object.values(chatPatternEnums);

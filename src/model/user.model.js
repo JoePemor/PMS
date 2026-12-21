@@ -54,6 +54,7 @@ const userSchema = new Schema(
       type: {
         whatsApp: String,
         telegram: String,
+        snapchat: String,
       },
       trim: true,
       unique: true,

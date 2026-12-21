@@ -6,7 +6,7 @@ import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import mongoose from "mongoose";
-import { genderValues } from "../utils/constants.js";
+import { genderValues, chatPatternEnums } from "../utils/constants.js";
 
 const uploadAvatar = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user?._id).select(
@@ -98,26 +98,17 @@ const editUsername = asyncHandler(async (req, res) => {
     );
 });
 
-const updateChatApplink = asyncHandler(async (req, res) => {
+const updateChatAppLink = asyncHandler(async (req, res) => {
   const { chatUrl } = req.body;
 
   if (!chatUrl || typeof chatUrl !== "string") {
     throw new ApiError(400, "A valid chatUrl must be provided", []);
   }
 
-  const CHAT_PATTERNS = {
-    whatsApp:
-      /^https?:\/\/(?:www\.)?(?:(?:api\.)?whatsapp\.com\/(?:send|channel\/[\w-]+)|wa\.me\/[\w+?=&-]+|chat\.whatsapp\.com\/[A-Za-z0-9]{20,24})\/?(?:\?.*)?$/i,
-    telegram:
-      /^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)\/(?:joinchat\/)?[\w+\/-]+\/?(?:\?.*)?$/i,
-    snapchat:
-      /^https?:\/\/(?:www\.)?snapchat\.com\/(?:add|t|p)\/[\w.-]+\/?(?:\?.*)?$/i,
-  };
-
   const cleanUrl = chatUrl.trim();
 
-  const platform = Object.keys(CHAT_PATTERNS).find((key) =>
-    CHAT_PATTERNS[key].test(cleanUrl),
+  const platform = Object.keys(chatPatternEnums).find((key) =>
+    chatPatternEnums[key].test(cleanUrl),
   );
 
   if (!platform) {
@@ -130,7 +121,11 @@ const updateChatApplink = asyncHandler(async (req, res) => {
 
   const updatedUser = await User.findByIdAndUpdate(
     req.user._id,
-    { $set: { [platform]: cleanUrl } },
+    {
+      $set: {
+        [`chatAppLinks.${platform}`]: cleanUrl,
+      },
+    },
     { new: true, runValidators: true },
   ).select("whatsApp telegram snapchat");
 
