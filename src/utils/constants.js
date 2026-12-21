@@ -64,11 +64,11 @@ export const notificationEvents = Object.freeze({
   REMOVED: "removed",
 });
 
-export const connectionReqestStatusEnum = {
+export const connectionRequestStatusEnum = {
   PENDING: "pending",
   ACCEPTED: "accepted",
   DECLINED: "declined",
   CANCELLED: "cancelled",
 };
 
-export const connectionReqestStatus = Object.values(connectionReqestStatusEnum);
+export const connectionRequestStatus = Object.values(connectionRequestStatusEnum);

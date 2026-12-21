@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { connectionReqestStatus } from "../utils/constants.js";
+import { connectionRequestStatus } from "../utils/constants.js";
 
 const connectionRequestSchema = new Schema(
   {
@@ -17,7 +17,7 @@ const connectionRequestSchema = new Schema(
 
     status: {
       type: String,
-      enum: connectionReqestStatus,
+      enum: connectionRequestStatus,
       default: "pending",
     },
 
