@@ -86,7 +86,7 @@ Project Camp Backend is a RESTful API service designed to support collaborative 
 
 #### 3.9 User Profiles
 
-- **Profile Updates:** Allow authenticated users to update their avatar, username, bio, and age.
+- **Profile Updates:** Allow authenticated users to update their avatar, username, bio, and age etc.
 - **Own Profile:** View the authenticated user's profile information.
 - **User Profile Details:** View another user's profile by their user ID, subject to role-based access and privacy restrictions.
 - **User Projects:** View all projects the authenticated user belongs to.
@@ -166,6 +166,7 @@ _**User Routes**_ (`/api/v1/users/`)
 - `GET /me`- Get current user's profile (secured)
 - `POST /:userId`- Get user profile by ID and username or email (secured, role/privacy-based)
 - `PATCH /gender` - Update user gender (secured, authenticated user only)
+- `PATCH /chatLink` - Update user chat application link (secured, authenticated user only)
 
 **Health Check** (`/api/v1/healthcheck/`)
 

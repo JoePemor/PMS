@@ -98,6 +98,57 @@ const editUsername = asyncHandler(async (req, res) => {
     );
 });
 
+const updateChatApplink = asyncHandler(async (req, res) => {
+  const { chatUrl } = req.body;
+
+  if (!chatUrl || typeof chatUrl !== "string") {
+    throw new ApiError(400, "A valid chatUrl must be provided", []);
+  }
+
+  const CHAT_PATTERNS = {
+    whatsApp:
+      /^https?:\/\/(?:www\.)?(?:(?:api\.)?whatsapp\.com\/(?:send|channel\/[\w-]+)|wa\.me\/[\w+?=&-]+|chat\.whatsapp\.com\/[A-Za-z0-9]{20,24})\/?(?:\?.*)?$/i,
+    telegram:
+      /^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)\/(?:joinchat\/)?[\w+\/-]+\/?(?:\?.*)?$/i,
+    snapchat:
+      /^https?:\/\/(?:www\.)?snapchat\.com\/(?:add|t|p)\/[\w.-]+\/?(?:\?.*)?$/i,
+  };
+
+  const cleanUrl = chatUrl.trim();
+
+  const platform = Object.keys(CHAT_PATTERNS).find((key) =>
+    CHAT_PATTERNS[key].test(cleanUrl),
+  );
+
+  if (!platform) {
+    throw new ApiError(
+      400,
+      "Invalid URL. Please provide a valid WhatsApp, Telegram, or Snapchat link.",
+      [],
+    );
+  }
+
+  const updatedUser = await User.findByIdAndUpdate(
+    req.user._id,
+    { $set: { [platform]: cleanUrl } },
+    { new: true, runValidators: true },
+  ).select("whatsApp telegram snapchat");
+
+  if (!updatedUser) {
+    throw new ApiError(404, "User not found", []);
+  }
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        { updatedUser },
+        "Chat app link updated successfully",
+      ),
+    );
+});
+
 const updatebio = asyncHandler(async (req, res) => {
   const { bio } = req.body;
 

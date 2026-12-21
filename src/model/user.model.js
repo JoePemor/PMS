@@ -50,6 +50,14 @@ const userSchema = new Schema(
       unique: true,
       trim: true,
     },
+    chatAppLinks: {
+      type: {
+        whatsApp: String,
+        telegram: String,
+      },
+      trim: true,
+      unique: true,
+    },
     password: {
       type: String,
       required: [true, "Password is required"],
