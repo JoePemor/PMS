@@ -45,3 +45,30 @@ export const chatPatternEnums = {
 };
 
 export const chatPattern = Object.values(chatPatternEnums);
+
+export const notificationTypes = Object.freeze({
+  TASK: "task",
+  SUBTASK: "subtask",
+  PROJECT: "project",
+  NOTE: "note",
+  MEMBER: "member",
+});
+
+export const notificationEvents = Object.freeze({
+  ASSIGNED: "assigned",
+  UPDATED: "updated",
+  DELETED: "deleted",
+  COMPLETED: "completed",
+  MENTIONED: "mentioned",
+  ADDED: "added",
+  REMOVED: "removed",
+});
+
+export const connectionReqestStatusEnum = {
+  PENDING: "pending",
+  ACCEPTED: "accepted",
+  DECLINED: "declined",
+  CANCELLED: "cancelled",
+};
+
+export const connectionReqestStatus = Object.values(connectionReqestStatusEnum);

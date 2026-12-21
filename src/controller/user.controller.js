@@ -240,6 +240,7 @@ const getUserProfile = asyncHandler(async (req, res) => {
         bio: 1,
         gender: 1,
         age: 1,
+        chatAppLinks: 1,
       },
     },
     {
@@ -422,6 +423,7 @@ const getUserProfileByDetails = asyncHandler(async (req, res) => {
         bio: 1,
         gender: 1,
         age: 1,
+        chatAppLinks: 1,
       },
     },
     {
