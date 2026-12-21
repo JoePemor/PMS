@@ -166,7 +166,7 @@ _**User Routes**_ (`/api/v1/users/`)
 - `GET /me`- Get current user's profile (secured)
 - `POST /:userId`- Get user profile by ID and username or email (secured, role/privacy-based)
 - `PATCH /gender` - Update user gender (secured, authenticated user only)
-- `PATCH /chatLink` - Update user chat application link (secured, authenticated user only)
+- `PATCH /chat-app-link` - Update user chat application link (secured, authenticated user only)
 
 **Health Check** (`/api/v1/healthcheck/`)
 

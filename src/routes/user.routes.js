@@ -7,6 +7,7 @@ import {
   updateAge,
   getUserProfile,
   getUserProfileByDetails,
+  updateChatAppLink,
 } from "../controller/user.controller.js";
 import { validateReq } from "../middleware/validator.middlewares.js";
 import { upload } from "../middleware/multer.middleware.js";
@@ -17,6 +18,7 @@ import {
   editGenderValidator,
   uploadAvatarValidator,
   getUserByDetailValidator,
+  updateChatAppLinkValidator,
 } from "../validators/main.validator.js";
 import { verifyJWT } from "../middleware/auth.middleware.js";
 
@@ -47,5 +49,9 @@ router.route("/bio").patch(updateBioValidator(), validateReq, updatebio);
 router.route("/age").patch(updateAgeValidator(), validateReq, updateAge);
 
 router.route("/gender").patch(editGenderValidator(), validateReq, editGender);
+
+router
+  .route("/chat-app-link")
+  .patch(updateChatAppLinkValidator(), validateReq, updateChatAppLink);
 
 export default router;

@@ -556,4 +556,5 @@ export {
   updateAge,
   getUserProfile,
   getUserProfileByDetails,
+  updateChatAppLink,
 };

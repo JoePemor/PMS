@@ -2,6 +2,7 @@ import { body } from "express-validator";
 import { TaskStatuses } from "../utils/constants.js";
 import { UserRoleEnum } from "../utils/constants.js";
 import { genderValues } from "../utils/constants.js";
+import { chatPatternEnums } from "../utils/constants.js";
 
 const userRegistrationValidator = () => {
   return [
@@ -395,6 +396,46 @@ const getUserByDetailValidator = () => {
   ];
 };
 
+const updateChatAppLinkValidator = () => {
+  return [
+    body().custom((value) => {
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        throw new Error("Request body must be a valid object");
+      }
+
+      const fields = Object.keys(value);
+
+      if (fields.length !== 1 || fields[0] !== "chatUrl") {
+        throw new Error("Only the chatUrl field is allowed");
+      }
+
+      return true;
+    }),
+
+    body("chatUrl")
+      .isString()
+      .withMessage("Chat URL must be a string")
+      .bail()
+      .trim()
+      .notEmpty()
+      .withMessage("Chat URL is required")
+      .bail()
+      .custom((value) => {
+        const isValidUrl = Object.values(chatPatternEnums).some((pattern) =>
+          pattern.test(value),
+        );
+
+        if (!isValidUrl) {
+          throw new Error(
+            "Please provide a valid WhatsApp, Telegram, or Snapchat link",
+          );
+        }
+
+        return true;
+      }),
+  ];
+};
+
 export {
   userRegistrationValidator,
   userLoginValidator,
@@ -417,4 +458,5 @@ export {
   editGenderValidator,
   uploadAvatarValidator,
   getUserByDetailValidator,
+  updateChatAppLinkValidator,
 };
