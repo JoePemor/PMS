@@ -127,7 +127,7 @@ const updateChatAppLink = asyncHandler(async (req, res) => {
       },
     },
     { new: true, runValidators: true },
-  ).select("whatsApp telegram snapchat");
+  ).select("chatAppLinks");
 
   if (!updatedUser) {
     throw new ApiError(404, "User not found", []);
