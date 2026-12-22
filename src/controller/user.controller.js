@@ -385,6 +385,10 @@ const getUserProfileByDetails = asyncHandler(async (req, res) => {
     throw new ApiError(400, "user name or email address need", []);
   }
 
+  if (!mongoose.isValidObjectId(projectId)) {
+    throw new ApiError(400, "Invalid project ID", []);
+  }
+
   const isRequestingUserAllowed = await ProjectMember.findOne({
     user: new mongoose.Types.ObjectId(req.user?._id),
     project: new mongoose.Types.ObjectId(projectId),
